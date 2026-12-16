@@ -343,6 +343,20 @@ export const en = {
     withdrawDelete: "Withdraw & Delete My Data",
     belowThreshold: "Below privacy threshold (< 20 obs or < 5 riders) — real stats hidden",
   },
+  assistantPage: {
+    placeholder: "Ask about today's profit, petrol spend, best app, or EV...",
+    sendBtn: "Ask",
+    groundingNote: "Numbers are computed strictly from your stored KamaiSetu records — never invented.",
+    chips: [
+      "Aaj kitna asli profit hua?",
+      "Which app gave the highest net profit?",
+      "How much did I spend on petrol this month?",
+      "Which shift was most profitable?",
+      "Is my hourly income enough?",
+      "How can I cut costs?",
+      "Should I consider an EV?",
+    ],
+  },
 };
 
 export type TranslationKeys = typeof en;

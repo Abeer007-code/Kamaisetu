@@ -13,20 +13,20 @@
 | 9 | Petrol vs EV simulator | passed | 2026-12-16 |
 | 10 | Monthly PDF report | passed | 2026-12-16 |
 | 11 | Heatmap and best shift advisor | passed | 2026-12-16 |
-| 12 | AI assistant and Hindi | in progress | 2026-12-16 |
-| 13 | Landing page and polish | not started | - |
+| 12 | AI assistant and Hindi | passed | 2026-12-16 |
+| 13 | Landing page and polish | in progress | 2026-12-16 |
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 12: AI assistant and Hindi — building server-side structured-summary AI assistant (EN/HI/Hinglish) behind a swappable LLM provider with rate limiting, never inventing numbers on empty accounts, plus full Hindi translation review.
+Prompt 13: Landing page and polish — building the rich KamaiSetu landing page with live interactive payout/distance demo, 7 modules showcase, supported platforms (no partnership implied), privacy promises, one-click judge demo account, lazy-loaded routes for faster load, and full UI polish.
 
-## What changed (Prompt 11)
-- Added `Heatmap` APIs (`backend/app/api/routes_heatmap.py`) with configurable simulated Indore zones (never mixed with real observations), filters (platform, time_slot, vehicle_type, date), opt-in anonymised coarse zone contributions, withdrawal & deletion, and strict privacy thresholding (>= 20 observations from >= 5 distinct riders).
-- Built `HeatmapPage` (`frontend/src/pages/HeatmapPage.tsx`) using Leaflet + OpenStreetMap (`leaflet`), filter controls, zone cards, insights, and consent controls.
-- Verified with `pytest` (`29 passed`), `vitest` (`3 passed`), and `vite build`.
+## What changed (Prompt 12)
+- Built grounded AI assistant (`backend/app/services/assistant_service.py`, `backend/app/api/routes_assistant.py`) computing all numbers server-side from user records, swappable LLM provider, per-user rate limiter (429), and zero made-up figures on empty accounts.
+- Built `AssistantPage` (`frontend/src/pages/AssistantPage.tsx`) with Auto/EN/HI/Hinglish selector and 7 suggested question chips.
+- Verified with `pytest` (`32 passed`), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 12: AI assistant and Hindi.
+Prompt 13: Landing page and polish.
 
 ## Open bugs
 None.

@@ -616,3 +616,15 @@ export function updateHeatmapConsent(token: string, opt_in: boolean): Promise<{ 
 export function withdrawHeatmapContributions(token: string): Promise<{ withdrawn: boolean; deleted_count: number }> {
   return apiRequest("/api/heatmap/contributions", { method: "DELETE" }, token);
 }
+
+export function askAssistant(
+  token: string,
+  question: string,
+  language: "auto" | "en" | "hi" | "hinglish" = "auto"
+): Promise<{ answer: string; language: string }> {
+  return apiRequest(
+    "/api/assistant/ask",
+    { method: "POST", body: JSON.stringify({ question, language }) },
+    token
+  );
+}

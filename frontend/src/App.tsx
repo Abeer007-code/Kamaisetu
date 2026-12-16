@@ -8,13 +8,14 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { en } from "./i18n/en";
 import { hi } from "./i18n/hi";
+import { AssistantPage } from "./pages/AssistantPage";
 import {
   ForgotPasswordPage,
   LoginPage,
   RegisterPage,
   ResetPasswordPage,
 } from "./pages/AuthPages";
-import { LandingScreen, ModulePlaceholderScreen } from "./pages/ModuleScreens";
+import { LandingScreen } from "./pages/ModuleScreens";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EarningsPage } from "./pages/EarningsPage";
 import { EvSimulatorPage } from "./pages/EvSimulatorPage";
@@ -57,19 +58,7 @@ export function AppContent() {
         <Route path="/heatmap" element={<HeatmapPage t={t} />} />
         <Route path="/ev-simulator" element={<EvSimulatorPage t={t} />} />
         <Route path="/reports" element={<ReportsPage t={t} />} />
-        <Route
-          path="/assistant"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.assistant.title}
-              subtitle={t.screens.assistant.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
-        />
+        <Route path="/assistant" element={<AssistantPage t={t} />} />
         <Route
           path="/settings"
           element={
