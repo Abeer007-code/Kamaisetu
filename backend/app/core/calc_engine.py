@@ -237,3 +237,109 @@ def evaluate_order(
         verdict=verdict,
         reason=reason,
     )
+
+
+@dataclass(frozen=True)
+class LeakAnalysisResult:
+    online_minutes: int
+    active_minutes: int
+    idle_minutes: int
+    unpaid_waiting_minutes: int
+    restaurant_wait_minutes: int
+    dark_store_wait_minutes: int
+    travel_without_order_minutes: int
+    work_km: float
+    empty_return_km: float
+    active_pct: float
+    idle_pct: float
+    waiting_pct: float
+    dead_mile_fuel_cost_paise: int
+    opportunity_cost_paise: int
+    hourly_rate_used_paise: int
+    hourly_rate_source: Literal["historical", "assumed"]
+    insights: list[str]
+
+
+def analyze_shift_leaks(
+    *,
+    online_minutes: int,
+    active_minutes: int,
+    restaurant_wait_minutes: int,
+    dark_store_wait_minutes: int,
+    travel_without_order_minutes: int,
+    work_km: float,
+    empty_return_km: float,
+    vehicle: VehicleConfig,
+    historical_net_hourly_paise: int | None = None,
+) -> LeakAnalysisResult:
+    """Analyze idle time, unpaid waiting, empty return fuel burn, and opportunity cost."""
+    parts = (
+        active_minutes
+        + restaurant_wait_minutes
+        + dark_store_wait_minutes
+        + travel_without_order_minutes
+    )
+    if parts > online_minutes:
+        raise ValueError("Active, waiting, and unpaid travel minutes cannot exceed online minutes.")
+    if empty_return_km > work_km and work_km > 0:
+        raise ValueError("Empty return km cannot exceed total work km.")
+
+    idle_minutes = max(0, online_minutes - active_minutes)
+    unpaid_waiting_minutes = max(0, restaurant_wait_minutes + dark_store_wait_minutes)
+
+    if online_minutes > 0:
+        active_pct = round((active_minutes / online_minutes) * 100, 1)
+        idle_pct = round((idle_minutes / online_minutes) * 100, 1)
+        waiting_pct = round((unpaid_waiting_minutes / online_minutes) * 100, 1)
+    else:
+        active_pct = 0.0
+        idle_pct = 0.0
+        waiting_pct = 0.0
+
+    dead_mile_fuel_cost_paise = compute_energy_cost_paise(max(0.0, empty_return_km), vehicle)
+
+    if historical_net_hourly_paise is not None and historical_net_hourly_paise > 0:
+        hourly_rate_used_paise = historical_net_hourly_paise
+        hourly_rate_source: Literal["historical", "assumed"] = "historical"
+    else:
+        hourly_rate_used_paise = vehicle.min_desired_hourly_paise
+        hourly_rate_source = "assumed"
+
+    opportunity_cost_paise = round((idle_minutes / 60.0) * hourly_rate_used_paise)
+
+    insights: list[str] = []
+    if online_minutes > 0:
+        online_h = round(online_minutes / 60.0, 1)
+        active_h = round(active_minutes / 60.0, 1)
+        insights.append(
+            f"You were online for {online_h:g} hours but delivering for {active_h:g} hours."
+        )
+        if unpaid_waiting_minutes > 0:
+            insights.append(
+                f"Waiting was {waiting_pct:g}% of your online time ({unpaid_waiting_minutes} min unpaid)."
+            )
+    if dead_mile_fuel_cost_paise > 0:
+        rupees = round(dead_mile_fuel_cost_paise / 100)
+        insights.append(
+            f"Empty returns ({empty_return_km:g} km) cost about ₹{rupees} in fuel/energy."
+        )
+
+    return LeakAnalysisResult(
+        online_minutes=online_minutes,
+        active_minutes=active_minutes,
+        idle_minutes=idle_minutes,
+        unpaid_waiting_minutes=unpaid_waiting_minutes,
+        restaurant_wait_minutes=restaurant_wait_minutes,
+        dark_store_wait_minutes=dark_store_wait_minutes,
+        travel_without_order_minutes=travel_without_order_minutes,
+        work_km=work_km,
+        empty_return_km=empty_return_km,
+        active_pct=active_pct,
+        idle_pct=idle_pct,
+        waiting_pct=waiting_pct,
+        dead_mile_fuel_cost_paise=dead_mile_fuel_cost_paise,
+        opportunity_cost_paise=opportunity_cost_paise,
+        hourly_rate_used_paise=hourly_rate_used_paise,
+        hourly_rate_source=hourly_rate_source,
+        insights=insights,
+    )

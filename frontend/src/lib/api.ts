@@ -440,3 +440,47 @@ export function fetchOrderCheckHistory(token: string): Promise<{
 }> {
   return apiRequest("/api/order-check/history", {}, token);
 }
+
+export interface LeakAnalysis {
+  online_minutes: number;
+  active_minutes: number;
+  idle_minutes: number;
+  unpaid_waiting_minutes: number;
+  restaurant_wait_minutes: number;
+  dark_store_wait_minutes: number;
+  travel_without_order_minutes: number;
+  work_km: number;
+  empty_return_km: number;
+  active_pct: number;
+  idle_pct: number;
+  waiting_pct: number;
+  dead_mile_fuel_cost_paise: number;
+  opportunity_cost_paise: number;
+  hourly_rate_used_paise: number;
+  hourly_rate_source: "historical" | "assumed";
+  insights: string[];
+}
+
+export function fetchLeaksSummary(token: string): Promise<{
+  analysis: LeakAnalysis;
+  sessions: SessionRecord[];
+}> {
+  return apiRequest("/api/leaks/summary", {}, token);
+}
+
+export function analyzeLeakSession(
+  token: string,
+  payload: {
+    session_date: string;
+    online_minutes: number;
+    active_minutes: number;
+    restaurant_wait_minutes: number;
+    dark_store_wait_minutes: number;
+    travel_without_order_minutes: number;
+    work_km: number;
+    empty_return_km: number;
+    save_session: boolean;
+  }
+): Promise<{ analysis: LeakAnalysis; session: SessionRecord | null }> {
+  return apiRequest("/api/leaks/analyze", { method: "POST", body: JSON.stringify(payload) }, token);
+}

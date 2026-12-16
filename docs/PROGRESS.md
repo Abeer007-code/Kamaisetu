@@ -9,8 +9,8 @@
 | 5 | Earnings and screenshot OCR | passed | 2026-12-16 |
 | 6 | Expenses, dashboard and daily card | passed | 2026-12-16 |
 | 7 | Order Profitability Advisor (hero feature) | passed | 2026-12-16 |
-| 8 | Dead-mile and waiting-time detector | in progress | 2026-12-16 |
-| 9 | Petrol vs EV simulator | not started | - |
+| 8 | Dead-mile and waiting-time detector | passed | 2026-12-16 |
+| 9 | Petrol vs EV simulator | in progress | 2026-12-16 |
 | 10 | Monthly PDF report | not started | - |
 | 11 | Heatmap and best shift advisor | not started | - |
 | 12 | AI assistant and Hindi | not started | - |
@@ -18,16 +18,16 @@
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 8: Dead-mile and waiting-time detector — building backend leak analysis engine, `/api/leaks` endpoints, unit tests matching hand calculations, and animated road timeline UI.
+Prompt 9: Petrol vs EV simulator — building backend EV comparison & break-even engine, `/api/ev-simulator` endpoint, saving & non-saving unit tests, and animated parallel-roads + Recharts comparison UI.
 
-## What changed (Prompt 7)
-- Added `evaluate_order` to `backend/app/core/calc_engine.py` (integer paise, green/yellow/red verdicts, zero profit & zero duration edge cases) and `delivery_orders` table + CRUD in `backend/app/services/repository.py`.
-- Added `/api/order-check/evaluate`, `/api/order-check/save`, `/api/order-check/history` (`backend/app/api/routes_order_check.py`).
-- Built `OrderCheckPage` (`frontend/src/pages/OrderCheckPage.tsx`) with 2-field 3-second input, animated meter needle, Edit Details drawer, history, and honest non-automation disclaimer.
-- Verified with `pytest` (`21 passed`), `vitest` (`3 passed`), and `vite build`.
+## What changed (Prompt 8)
+- Added `analyze_shift_leaks` to `backend/app/core/calc_engine.py` (validating parts <= online hours, empty return <= work km, computing idle %, waiting %, dead-mile fuel cost, and separate opportunity cost).
+- Added `/api/leaks/summary` and `/api/leaks/analyze` (`backend/app/api/routes_leaks.py`).
+- Built `LeakDetectorPage` (`frontend/src/pages/LeakDetectorPage.tsx`) with animated road timeline, dead-mile fuel cost, opportunity cost badge, and real-data insights.
+- Verified with `pytest` (`23 passed`), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 8: Dead-mile and waiting-time detector.
+Prompt 9: Petrol vs EV simulator.
 
 ## Open bugs
 None.

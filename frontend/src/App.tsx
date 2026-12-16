@@ -18,6 +18,7 @@ import { LandingScreen, ModulePlaceholderScreen } from "./pages/ModuleScreens";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EarningsPage } from "./pages/EarningsPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
+import { LeakDetectorPage } from "./pages/LeakDetectorPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { OrderCheckPage } from "./pages/OrderCheckPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -49,19 +50,7 @@ export function AppContent() {
         <Route path="/earnings" element={<EarningsPage t={t} />} />
         <Route path="/expenses" element={<ExpensesPage t={t} />} />
         <Route path="/order-check" element={<OrderCheckPage t={t} />} />
-        <Route
-          path="/leak-detector"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.leakDetector.title}
-              subtitle={t.screens.leakDetector.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
-        />
+        <Route path="/leak-detector" element={<LeakDetectorPage t={t} />} />
         <Route
           path="/heatmap"
           element={

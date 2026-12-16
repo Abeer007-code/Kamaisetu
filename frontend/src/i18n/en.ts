@@ -281,6 +281,24 @@ export const en = {
     historyTitle: "Saved Order Checks",
     savedToast: "Order check saved to history.",
   },
+  leakPage: {
+    onlineMins: "Online Time (min)",
+    activeMins: "Active Delivery (min)",
+    restWait: "Restaurant Wait (min)",
+    darkWait: "Dark-Store Wait (min)",
+    travelEmpty: "Travel Without Order (min)",
+    emptyReturnKm: "Empty Return (km)",
+    analyzeBtn: "Analyze & Save Shift",
+    roadTimeline: "Shift Road Timeline",
+    activeLabel: "Active",
+    waitLabel: "Unpaid Wait",
+    emptyLabel: "Empty Travel",
+    deadMileCost: "Dead-Mile Fuel Cost",
+    opportunityCost: "Opportunity Cost (Not Cash Spent)",
+    insightsTitle: "Computed Shift Insights",
+    rateNoteHistorical: "Using your historical net hourly rate",
+    rateNoteAssumed: "Using your target hourly rate (assumed)",
+  },
 };
 
 export type TranslationKeys = typeof en;
