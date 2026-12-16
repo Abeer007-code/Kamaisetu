@@ -484,3 +484,42 @@ export function analyzeLeakSession(
 ): Promise<{ analysis: LeakAnalysis; session: SessionRecord | null }> {
   return apiRequest("/api/leaks/analyze", { method: "POST", body: JSON.stringify(payload) }, token);
 }
+
+export interface EvOptionBreakdown {
+  option_key: "current_petrol" | "electric_scooter" | "rented_ev" | "owned_ev";
+  energy_paise: number;
+  rental_paise: number;
+  maintenance_paise: number;
+  battery_paise: number;
+  total_monthly_paise: number;
+  upfront_paise: number;
+  monthly_savings_paise: number;
+  annual_savings_paise: number;
+  breaks_even: boolean;
+  break_even_months: number | null;
+}
+
+export interface EvComparisonResult {
+  monthly_km: number;
+  options: EvOptionBreakdown[];
+  best_option_key: string;
+  insight: string;
+}
+
+export function comparePetrolVsEv(payload: {
+  monthly_km: number;
+  petrol_mileage_km_per_l: number;
+  petrol_price_paise_per_l: number;
+  petrol_maintenance_paise: number;
+  ev_efficiency_km_per_kwh: number;
+  electricity_price_paise_per_kwh: number;
+  ev_maintenance_paise: number;
+  ev_battery_monthly_paise: number;
+  ev_rental_monthly_paise: number;
+  owned_ev_upfront_paise: number;
+}): Promise<{ result: EvComparisonResult }> {
+  return apiRequest("/api/ev-simulator/compare", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

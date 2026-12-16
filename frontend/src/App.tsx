@@ -17,6 +17,7 @@ import {
 import { LandingScreen, ModulePlaceholderScreen } from "./pages/ModuleScreens";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EarningsPage } from "./pages/EarningsPage";
+import { EvSimulatorPage } from "./pages/EvSimulatorPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
 import { LeakDetectorPage } from "./pages/LeakDetectorPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
@@ -64,19 +65,7 @@ export function AppContent() {
             />
           }
         />
-        <Route
-          path="/ev-simulator"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.evSimulator.title}
-              subtitle={t.screens.evSimulator.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
-        />
+        <Route path="/ev-simulator" element={<EvSimulatorPage t={t} />} />
         <Route
           path="/reports"
           element={

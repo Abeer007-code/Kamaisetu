@@ -343,3 +343,130 @@ def analyze_shift_leaks(
         hourly_rate_source=hourly_rate_source,
         insights=insights,
     )
+
+
+@dataclass(frozen=True)
+class EvOptionBreakdown:
+    option_key: Literal["current_petrol", "electric_scooter", "rented_ev", "owned_ev"]
+    energy_paise: int
+    rental_paise: int
+    maintenance_paise: int
+    battery_paise: int
+    total_monthly_paise: int
+    upfront_paise: int
+    monthly_savings_paise: int
+    annual_savings_paise: int
+    breaks_even: bool
+    break_even_months: int | None
+
+
+@dataclass(frozen=True)
+class EvComparisonResult:
+    monthly_km: float
+    options: list[EvOptionBreakdown]
+    best_option_key: str
+    insight: str
+
+
+def simulate_ev_comparison(
+    *,
+    monthly_km: float,
+    petrol_mileage_km_per_l: float,
+    petrol_price_paise_per_l: int,
+    petrol_maintenance_paise: int,
+    ev_efficiency_km_per_kwh: float,
+    electricity_price_paise_per_kwh: int,
+    ev_maintenance_paise: int,
+    ev_battery_monthly_paise: int,
+    ev_rental_monthly_paise: int,
+    owned_ev_upfront_paise: int,
+) -> EvComparisonResult:
+    """Compare current petrol bike, electric scooter, rented EV, and owned EV in integer paise."""
+    import math
+
+    petrol_energy = (
+        round((monthly_km / petrol_mileage_km_per_l) * petrol_price_paise_per_l)
+        if monthly_km > 0 and petrol_mileage_km_per_l > 0
+        else 0
+    )
+    petrol_total = petrol_energy + max(0, petrol_maintenance_paise)
+
+    ev_energy = (
+        round((monthly_km / ev_efficiency_km_per_kwh) * electricity_price_paise_per_kwh)
+        if monthly_km > 0 and ev_efficiency_km_per_kwh > 0
+        else 0
+    )
+    ev_maint = max(0, ev_maintenance_paise)
+    ev_batt = max(0, ev_battery_monthly_paise)
+    ev_rent = max(0, ev_rental_monthly_paise)
+    upfront = max(0, owned_ev_upfront_paise)
+
+    def _build(
+        key: Literal["current_petrol", "electric_scooter", "rented_ev", "owned_ev"],
+        energy: int,
+        rental: int,
+        maint: int,
+        batt: int,
+        upfront_cost: int,
+    ) -> EvOptionBreakdown:
+        total = energy + rental + maint + batt
+        savings = petrol_total - total
+        annual = savings * 12
+        if key == "current_petrol":
+            breaks_even = True
+            be_months: int | None = 0
+        elif savings <= 0:
+            breaks_even = False
+            be_months = None
+        elif upfront_cost == 0:
+            breaks_even = True
+            be_months = 0
+        else:
+            breaks_even = True
+            be_months = math.ceil(upfront_cost / savings)
+
+        return EvOptionBreakdown(
+            option_key=key,
+            energy_paise=energy,
+            rental_paise=rental,
+            maintenance_paise=maint,
+            battery_paise=batt,
+            total_monthly_paise=total,
+            upfront_paise=upfront_cost,
+            monthly_savings_paise=savings,
+            annual_savings_paise=annual,
+            breaks_even=breaks_even,
+            break_even_months=be_months,
+        )
+
+    opt_petrol = _build("current_petrol", petrol_energy, 0, petrol_maintenance_paise, 0, 0)
+    opt_scooter = _build("electric_scooter", ev_energy, 0, ev_maint, ev_batt, upfront)
+    opt_rented = _build("rented_ev", ev_energy, ev_rent, ev_maint, 0, 0)
+    opt_owned = _build("owned_ev", ev_energy, 0, ev_maint, ev_batt, upfront)
+
+    options = [opt_petrol, opt_scooter, opt_rented, opt_owned]
+    best = min(options, key=lambda o: o.total_monthly_paise)
+
+    if best.option_key == "current_petrol" or best.monthly_savings_paise <= 0:
+        insight = (
+            "At your current monthly km and EV costs, switching does not save money or break even."
+        )
+    else:
+        saved_rupees = round(best.monthly_savings_paise / 100)
+        if best.break_even_months and best.break_even_months > 0:
+            insight = (
+                f"An EV ({best.option_key.replace('_', ' ')}) could cut your monthly costs by "
+                f"₹{saved_rupees:,} (breaks even in {best.break_even_months} months)."
+            )
+        else:
+            insight = (
+                f"An EV ({best.option_key.replace('_', ' ')}) could cut your monthly costs by "
+                f"₹{saved_rupees:,} per month."
+            )
+
+    return EvComparisonResult(
+        monthly_km=monthly_km,
+        options=options,
+        best_option_key=best.option_key,
+        insight=insight,
+    )

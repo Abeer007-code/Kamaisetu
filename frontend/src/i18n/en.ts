@@ -299,6 +299,26 @@ export const en = {
     rateNoteHistorical: "Using your historical net hourly rate",
     rateNoteAssumed: "Using your target hourly rate (assumed)",
   },
+  evPage: {
+    monthlyKm: "Monthly Distance (km)",
+    petrolMaint: "Petrol Maintenance (₹/mo · Sample assumption)",
+    evMaint: "EV Maintenance (₹/mo · Sample assumption)",
+    evBattery: "EV Battery Reserve (₹/mo · Sample assumption)",
+    evRental: "Rented EV Fee (₹/mo · Sample assumption)",
+    ownedUpfront: "Owned EV Price / Down Payment (₹ · Sample assumption)",
+    parallelRoads: "Parallel Roads Cost Race (Monthly)",
+    chartTitle: "Monthly Cost Breakdown by Vehicle Option (₹)",
+    monthlyCost: "Monthly Cost",
+    monthlySavings: "Monthly Savings",
+    annualSavings: "Annual Savings",
+    breakEven: "Break-Even",
+    noBreakEven: "Does not break even",
+    currentPetrol: "Current Petrol",
+    electricScooter: "Electric Scooter",
+    rentedEv: "Rented EV",
+    ownedEv: "Owned EV",
+    sampleNote: "All default EV rental, battery, and maintenance values are editable sample assumptions.",
+  },
 };
 
 export type TranslationKeys = typeof en;
