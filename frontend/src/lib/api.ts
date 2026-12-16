@@ -157,3 +157,112 @@ export function calculatePreview(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export type PlatformSlug = "zomato" | "swiggy" | "blinkit" | "zepto" | "rapido" | "independent";
+export type EarningSource = "ocr" | "manual" | "edited";
+
+export interface EarningRecord {
+  id: string;
+  user_id?: string;
+  platform_slug: PlatformSlug;
+  record_date: string;
+  gross_paise: number;
+  incentives_paise: number;
+  bonuses_paise: number;
+  other_payout_paise: number;
+  completed_orders: number;
+  source: EarningSource;
+  is_demo?: boolean;
+  notes: string;
+}
+
+export interface OcrUploadResponse {
+  screenshot_id: string;
+  is_duplicate: boolean;
+  duplicate_reasons: string[];
+  tesseract_available: boolean;
+  extracted: {
+    platform_slug: PlatformSlug;
+    record_date: string;
+    gross_paise: number;
+    incentives_paise: number;
+    bonuses_paise: number;
+    other_payout_paise: number;
+    completed_orders: number;
+    confidence: Record<string, number>;
+  };
+}
+
+export function fetchEarningsSummary(
+  token: string,
+  platform = "all",
+  source = "all"
+): Promise<{
+  records: EarningRecord[];
+  totals: { daily_paise: number; weekly_paise: number; monthly_paise: number; total_paise: number };
+  by_platform: Record<string, number>;
+}> {
+  return apiRequest(
+    `/api/earnings/summary/overview?platform=${encodeURIComponent(platform)}&source=${encodeURIComponent(source)}`,
+    {},
+    token
+  );
+}
+
+export function createEarning(
+  token: string,
+  payload: Omit<EarningRecord, "id" | "user_id">
+): Promise<{ record: EarningRecord }> {
+  return apiRequest("/api/earnings", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function updateEarning(
+  token: string,
+  id: string,
+  payload: Omit<EarningRecord, "id" | "user_id" | "source">
+): Promise<{ record: EarningRecord }> {
+  return apiRequest(`/api/earnings/${id}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export function deleteEarning(token: string, id: string): Promise<{ deleted: boolean }> {
+  return apiRequest(`/api/earnings/${id}`, { method: "DELETE" }, token);
+}
+
+export function duplicateEarning(token: string, id: string): Promise<{ record: EarningRecord }> {
+  return apiRequest(`/api/earnings/${id}/duplicate`, { method: "POST" }, token);
+}
+
+export async function uploadOcrScreenshot(
+  token: string,
+  file: File
+): Promise<OcrUploadResponse> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API_BASE_URL}/api/earnings/ocr-upload`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { detail?: string };
+      if (err.detail) detail = err.detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  return (await res.json()) as OcrUploadResponse;
+}
+
+export function confirmOcrScreenshot(
+  token: string,
+  payload: Omit<EarningRecord, "id" | "user_id" | "source"> & {
+    screenshot_id: string;
+    was_edited: boolean;
+    keep_image: boolean;
+  }
+): Promise<{ record: EarningRecord; image_deleted: boolean }> {
+  return apiRequest("/api/earnings/ocr-confirm", { method: "POST", body: JSON.stringify(payload) }, token);
+}

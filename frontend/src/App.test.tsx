@@ -57,7 +57,7 @@ describe("App routes & design system", () => {
     const routes: Array<[string, string]> = [
       ["/onboarding", "Vehicle & Shift Setup"],
       ["/dashboard", "Rider Profit Meter"],
-      ["/earnings", "Multi-App Earnings"],
+      ["/earnings", "Upload Payout Screenshot (OCR)"],
       ["/expenses", "Expenses & Work Sessions"],
       ["/order-check", "Order Check"],
       ["/leak-detector", "Dead-Mile & Waiting Detector"],

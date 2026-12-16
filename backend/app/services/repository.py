@@ -83,6 +83,22 @@ class LocalRepository:
                     min_desired_hourly_paise INTEGER NOT NULL DEFAULT 10000,
                     updated_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS uploaded_screenshots (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    file_hash TEXT NOT NULL,
+                    image_hash TEXT NOT NULL,
+                    mime_type TEXT NOT NULL,
+                    file_size_bytes INTEGER NOT NULL,
+                    ocr_status TEXT NOT NULL DEFAULT 'parsed',
+                    keep_image INTEGER NOT NULL DEFAULT 0,
+                    temp_path TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_screenshots_user_hashes
+                    ON uploaded_screenshots(user_id, file_hash, image_hash);
                 """
             )
             for slug, name, sort_order in DEFAULT_PLATFORMS:
@@ -326,6 +342,120 @@ class LocalRepository:
                     (data["language"], now, user_id),
                 )
         return self.get_or_create_vehicle(user_id)
+
+    def update_earning(self, user_id: str, record_id: str, data: dict[str, Any]) -> dict[str, Any] | None:
+        existing = self.get_earning(user_id, record_id)
+        if existing is None:
+            return None
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE earnings_records
+                SET platform_slug = ?,
+                    record_date = ?,
+                    gross_paise = ?,
+                    incentives_paise = ?,
+                    bonuses_paise = ?,
+                    other_payout_paise = ?,
+                    completed_orders = ?,
+                    source = 'edited',
+                    notes = ?,
+                    updated_at = ?
+                WHERE id = ? AND user_id = ?
+                """,
+                (
+                    data["platform_slug"],
+                    data["record_date"],
+                    data["gross_paise"],
+                    data.get("incentives_paise", 0),
+                    data.get("bonuses_paise", 0),
+                    data.get("other_payout_paise", 0),
+                    data.get("completed_orders", 0),
+                    data.get("notes", ""),
+                    now,
+                    record_id,
+                    user_id,
+                ),
+            )
+        return self.get_earning(user_id, record_id)
+
+    def create_screenshot(
+        self,
+        user_id: str,
+        file_hash: str,
+        image_hash: str,
+        mime_type: str,
+        file_size_bytes: int,
+        temp_path: str | None = None,
+    ) -> dict[str, Any]:
+        sid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO uploaded_screenshots (
+                    id, user_id, file_hash, image_hash, mime_type, file_size_bytes,
+                    ocr_status, keep_image, temp_path, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'parsed', 0, ?, ?, ?)
+                """,
+                (sid, user_id, file_hash, image_hash, mime_type, file_size_bytes, temp_path, now, now),
+            )
+        return {"id": sid, "file_hash": file_hash, "image_hash": image_hash}
+
+    def find_duplicate_screenshot(self, user_id: str, file_hash: str, image_hash: str) -> list[str]:
+        reasons: list[str] = []
+        with self._connect() as conn:
+            f_match = conn.execute(
+                "SELECT id FROM uploaded_screenshots WHERE user_id = ? AND file_hash = ? AND ocr_status = 'confirmed' LIMIT 1",
+                (user_id, file_hash),
+            ).fetchone()
+            i_match = conn.execute(
+                "SELECT id FROM uploaded_screenshots WHERE user_id = ? AND image_hash = ? AND ocr_status = 'confirmed' LIMIT 1",
+                (user_id, image_hash),
+            ).fetchone()
+        if f_match:
+            reasons.append("file_hash")
+        if i_match:
+            reasons.append("image_hash")
+        return reasons
+
+    def find_duplicate_earning(
+        self, user_id: str, platform_slug: str, record_date: str, gross_paise: int
+    ) -> bool:
+        if gross_paise <= 0:
+            return False
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT id FROM earnings_records
+                WHERE user_id = ? AND platform_slug = ? AND record_date = ? AND gross_paise = ?
+                LIMIT 1
+                """,
+                (user_id, platform_slug, record_date, gross_paise),
+            ).fetchone()
+        return row is not None
+
+    def confirm_screenshot(self, user_id: str, screenshot_id: str, keep_image: bool) -> str | None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT temp_path FROM uploaded_screenshots WHERE id = ? AND user_id = ?",
+                (screenshot_id, user_id),
+            ).fetchone()
+            if not row:
+                return None
+            temp_path = row["temp_path"]
+            next_path = temp_path if keep_image else None
+            conn.execute(
+                """
+                UPDATE uploaded_screenshots
+                SET ocr_status = 'confirmed', keep_image = ?, temp_path = ?, updated_at = ?
+                WHERE id = ? AND user_id = ?
+                """,
+                (int(keep_image), next_path, now, screenshot_id, user_id),
+            )
+        return temp_path if not keep_image else None
 
 
 repo = LocalRepository()

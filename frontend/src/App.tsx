@@ -15,6 +15,7 @@ import {
   ResetPasswordPage,
 } from "./pages/AuthPages";
 import { LandingScreen, ModulePlaceholderScreen } from "./pages/ModuleScreens";
+import { EarningsPage } from "./pages/EarningsPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -54,19 +55,7 @@ export function AppContent() {
             />
           }
         />
-        <Route
-          path="/earnings"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.earnings.title}
-              subtitle={t.screens.earnings.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.orderCheck}
-              actionTo="/order-check"
-            />
-          }
-        />
+        <Route path="/earnings" element={<EarningsPage t={t} />} />
         <Route
           path="/expenses"
           element={
