@@ -635,3 +635,15 @@ export function startJudgeDemoSession(): Promise<{
 }> {
   return apiRequest("/api/demo/judge-session", { method: "POST" });
 }
+
+export async function exportAccountData(token: string): Promise<Blob> {
+  const res = await fetch(`${API_BASE_URL}/api/account/export`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.blob();
+}
+
+export function deleteAccountData(token: string): Promise<{ deleted: boolean; removed_records: number }> {
+  return apiRequest("/api/account", { method: "DELETE" }, token);
+}

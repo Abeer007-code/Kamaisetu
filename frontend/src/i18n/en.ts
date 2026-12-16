@@ -376,6 +376,12 @@ export const en = {
       "KamaiSetu never auto-accepts or rejects orders.",
     ],
   },
+  privacyControls: {
+    exportBtn: "Export My Data (JSON)",
+    deleteBtn: "Delete My Account Data",
+    deleteConfirm: "Are you sure? This permanently deletes your stored KamaiSetu records.",
+    deletedToast: "All stored account records deleted.",
+  },
 };
 
 export type TranslationKeys = typeof en;

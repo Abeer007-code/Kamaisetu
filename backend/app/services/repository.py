@@ -875,6 +875,38 @@ class LocalRepository:
         self.set_zone_consent(user_id, False)
         return cur.rowcount
 
+    def export_user_data(self, user_id: str) -> dict[str, Any]:
+        return {
+            "profile": self.get_or_create_profile(user_id),
+            "vehicle": self.get_or_create_vehicle(user_id),
+            "earnings": self.list_earnings(user_id),
+            "expenses": self.list_expenses(user_id),
+            "sessions": self.list_sessions(user_id),
+            "order_checks": self.list_order_checks(user_id),
+            "monthly_reports": self.list_monthly_reports(user_id),
+            "zone_contribution_opt_in": self.get_zone_consent(user_id),
+        }
+
+    def delete_all_user_data(self, user_id: str) -> int:
+        total_deleted = 0
+        tables = (
+            "earnings_records",
+            "uploaded_screenshots",
+            "expense_records",
+            "working_sessions",
+            "delivery_orders",
+            "monthly_reports",
+            "zone_contributions",
+            "vehicle_details",
+            "rider_profiles",
+            "user_preferences",
+        )
+        with self._connect() as conn:
+            for tbl in tables:
+                cur = conn.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (user_id,))
+                total_deleted += cur.rowcount
+        return total_deleted
+
     def get_real_zone_aggregates(
         self,
         *,
