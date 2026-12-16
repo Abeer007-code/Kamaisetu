@@ -37,14 +37,17 @@ def verify_supabase_token(token: str) -> AuthenticatedUser:
 
     try:
         if alg.startswith("HS"):
-            if not settings.supabase_jwt_secret:
+            secret = settings.supabase_jwt_secret or (
+                settings.demo_jwt_secret if settings.app_env == "development" else ""
+            )
+            if not secret:
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="Server JWT secret is not configured.",
                 )
             payload: dict[str, Any] = jwt.decode(
                 token,
-                settings.supabase_jwt_secret,
+                secret,
                 algorithms=[alg],
                 options={"verify_aud": False},
             )

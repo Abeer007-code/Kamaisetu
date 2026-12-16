@@ -628,3 +628,10 @@ export function askAssistant(
     token
   );
 }
+
+export function startJudgeDemoSession(): Promise<{
+  access_token: string;
+  user: { id: string; email: string };
+}> {
+  return apiRequest("/api/demo/judge-session", { method: "POST" });
+}

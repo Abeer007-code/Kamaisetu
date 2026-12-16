@@ -1,34 +1,57 @@
 import { MotionConfig } from "framer-motion";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { ToastProvider } from "./components/ui";
+import { Card, Skeleton, ToastProvider } from "./components/ui";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { en } from "./i18n/en";
 import { hi } from "./i18n/hi";
-import { AssistantPage } from "./pages/AssistantPage";
 import {
   ForgotPasswordPage,
   LoginPage,
   RegisterPage,
   ResetPasswordPage,
 } from "./pages/AuthPages";
-import { LandingScreen } from "./pages/ModuleScreens";
-import { DashboardPage } from "./pages/DashboardPage";
 import { EarningsPage } from "./pages/EarningsPage";
-import { EvSimulatorPage } from "./pages/EvSimulatorPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
-import { HeatmapPage } from "./pages/HeatmapPage";
-import { LeakDetectorPage } from "./pages/LeakDetectorPage";
+import { LandingScreen } from "./pages/ModuleScreens";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { OrderCheckPage } from "./pages/OrderCheckPage";
 import { ProfilePage } from "./pages/ProfilePage";
-import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
+// Lazy-load heavier chart & map routes for faster initial load on mobile
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage }))
+);
+const LeakDetectorPage = lazy(() =>
+  import("./pages/LeakDetectorPage").then((m) => ({ default: m.LeakDetectorPage }))
+);
+const HeatmapPage = lazy(() =>
+  import("./pages/HeatmapPage").then((m) => ({ default: m.HeatmapPage }))
+);
+const EvSimulatorPage = lazy(() =>
+  import("./pages/EvSimulatorPage").then((m) => ({ default: m.EvSimulatorPage }))
+);
+const ReportsPage = lazy(() =>
+  import("./pages/ReportsPage").then((m) => ({ default: m.ReportsPage }))
+);
+const AssistantPage = lazy(() =>
+  import("./pages/AssistantPage").then((m) => ({ default: m.AssistantPage }))
+);
+
 type Lang = "en" | "hi";
+
+function RouteFallback() {
+  return (
+    <Card size="standard">
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="mt-4 h-48 w-full" />
+    </Card>
+  );
+}
 
 export function AppContent() {
   const [lang, setLang] = useState<Lang>("en");
@@ -40,44 +63,46 @@ export function AppContent() {
       lang={lang}
       onToggleLang={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
     >
-      <Routes>
-        <Route path="/" element={<LandingScreen t={t} />} />
-        <Route path="/login" element={<LoginPage t={t} />} />
-        <Route path="/register" element={<RegisterPage t={t} />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage t={t} />} />
-        <Route path="/reset-password" element={<ResetPasswordPage t={t} />} />
-        <Route
-          path="/onboarding"
-          element={<OnboardingPage t={t} lang={lang} onLangChange={setLang} />}
-        />
-        <Route path="/dashboard" element={<DashboardPage t={t} />} />
-        <Route path="/earnings" element={<EarningsPage t={t} />} />
-        <Route path="/expenses" element={<ExpensesPage t={t} />} />
-        <Route path="/order-check" element={<OrderCheckPage t={t} />} />
-        <Route path="/leak-detector" element={<LeakDetectorPage t={t} />} />
-        <Route path="/heatmap" element={<HeatmapPage t={t} />} />
-        <Route path="/ev-simulator" element={<EvSimulatorPage t={t} />} />
-        <Route path="/reports" element={<ReportsPage t={t} />} />
-        <Route path="/assistant" element={<AssistantPage t={t} />} />
-        <Route
-          path="/settings"
-          element={
-            <SettingsPage
-              t={t}
-              lang={lang}
-              onToggleLang={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
-            />
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <ProfilePage t={t} onLangChange={setLang} />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<LandingScreen t={t} />} />
+          <Route path="/login" element={<LoginPage t={t} />} />
+          <Route path="/register" element={<RegisterPage t={t} />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage t={t} />} />
+          <Route path="/reset-password" element={<ResetPasswordPage t={t} />} />
+          <Route
+            path="/onboarding"
+            element={<OnboardingPage t={t} lang={lang} onLangChange={setLang} />}
+          />
+          <Route path="/dashboard" element={<DashboardPage t={t} />} />
+          <Route path="/earnings" element={<EarningsPage t={t} />} />
+          <Route path="/expenses" element={<ExpensesPage t={t} />} />
+          <Route path="/order-check" element={<OrderCheckPage t={t} />} />
+          <Route path="/leak-detector" element={<LeakDetectorPage t={t} />} />
+          <Route path="/heatmap" element={<HeatmapPage t={t} />} />
+          <Route path="/ev-simulator" element={<EvSimulatorPage t={t} />} />
+          <Route path="/reports" element={<ReportsPage t={t} />} />
+          <Route path="/assistant" element={<AssistantPage t={t} />} />
+          <Route
+            path="/settings"
+            element={
+              <SettingsPage
+                t={t}
+                lang={lang}
+                onToggleLang={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
+              />
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage t={t} onLangChange={setLang} />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </Suspense>
     </AppShell>
   );
 }

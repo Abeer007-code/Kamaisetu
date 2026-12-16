@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
+    demo_jwt_secret: str = "kamaisetu-local-judge-demo-secret-key-32bytes"
 
     llm_provider: str = "mock"
     llm_api_key: str = ""

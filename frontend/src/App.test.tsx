@@ -21,7 +21,7 @@ function renderAt(route: string) {
 }
 
 describe("App routes & design system", () => {
-  it("renders Landing and shows API Connected when health succeeds", async () => {
+  it("renders Landing with interactive demo, judge demo button, and API Connected", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -38,6 +38,7 @@ describe("App routes & design system", () => {
 
     renderAt("/");
     expect(screen.getAllByText(/Har Kamai Ka Asli Hisaab/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Launch Judge Demo Account/i)).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("API Connected")).toBeInTheDocument();
@@ -53,7 +54,7 @@ describe("App routes & design system", () => {
     });
   });
 
-  it("renders every core module route cleanly", () => {
+  it("renders every core module route cleanly", async () => {
     const routes: Array<[string, string]> = [
       ["/onboarding", "Vehicle & Shift Setup"],
       ["/dashboard", "Rider Profit Meter"],
@@ -70,8 +71,10 @@ describe("App routes & design system", () => {
 
     for (const [path, heading] of routes) {
       const { unmount } = renderAt(path);
-      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { name: heading }, { timeout: 5000 })
+      ).toBeInTheDocument();
       unmount();
     }
-  });
+  }, 15000);
 });

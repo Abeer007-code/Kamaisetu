@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { startJudgeDemoSession } from "../lib/api";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 interface AuthContextValue {
@@ -15,17 +16,29 @@ interface AuthContextValue {
   accessToken: string | null;
   loading: boolean;
   isConfigured: boolean;
+  isDemoUser: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signOut: () => Promise<void>;
+  enterJudgeDemo: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const DEMO_STORAGE_KEY = "kamaisetu_judge_demo";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [demoSession, setDemoSession] = useState<{ token: string; user: User } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(DEMO_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as { token: string; user: User }) : null;
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
 
   useEffect(() => {
@@ -71,7 +84,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }, []);
 
+  const enterJudgeDemo = useCallback(async () => {
+    const res = await startJudgeDemoSession();
+    const fakeUser = { id: res.user.id, email: res.user.email } as User;
+    const payload = { token: res.access_token, user: fakeUser };
+    setDemoSession(payload);
+    try {
+      sessionStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
+    setDemoSession(null);
+    try {
+      sessionStorage.removeItem(DEMO_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
@@ -94,14 +125,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user: session?.user ?? null,
+        user: session?.user ?? demoSession?.user ?? null,
         session,
-        accessToken: session?.access_token ?? null,
+        accessToken: session?.access_token ?? demoSession?.token ?? null,
         loading,
         isConfigured: isSupabaseConfigured,
+        isDemoUser: !session && Boolean(demoSession),
         signIn,
         signUp,
         signOut,
+        enterJudgeDemo,
         sendPasswordReset,
         updatePassword,
       }}

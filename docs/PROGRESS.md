@@ -14,19 +14,20 @@
 | 10 | Monthly PDF report | passed | 2026-12-16 |
 | 11 | Heatmap and best shift advisor | passed | 2026-12-16 |
 | 12 | AI assistant and Hindi | passed | 2026-12-16 |
-| 13 | Landing page and polish | in progress | 2026-12-16 |
-| 14 | Testing, security, deployment and final audit | not started | - |
+| 13 | Landing page and polish | passed | 2026-12-16 |
+| 14 | Testing, security, deployment and final audit | in progress | 2026-12-16 |
 
 ## Current step
-Prompt 13: Landing page and polish — building the rich KamaiSetu landing page with live interactive payout/distance demo, 7 modules showcase, supported platforms (no partnership implied), privacy promises, one-click judge demo account, lazy-loaded routes for faster load, and full UI polish.
+Prompt 14: Testing, security, deployment and final audit — adding data export & account deletion, end-to-end API flow tests, Render Dockerfile (with Tesseract eng+hin + Noto Devanagari font), Vercel config, exact deployment docs, and final checklist audit.
 
-## What changed (Prompt 12)
-- Built grounded AI assistant (`backend/app/services/assistant_service.py`, `backend/app/api/routes_assistant.py`) computing all numbers server-side from user records, swappable LLM provider, per-user rate limiter (429), and zero made-up figures on empty accounts.
-- Built `AssistantPage` (`frontend/src/pages/AssistantPage.tsx`) with Auto/EN/HI/Hinglish selector and 7 suggested question chips.
+## What changed (Prompt 13)
+- Built `LandingScreen` (`frontend/src/pages/ModuleScreens.tsx`) with Gross vs Real Take-Home hero, live interactive Payout & Distance sliders, 7+ modules grid, supported platforms (no partnership implied), privacy promises, and One-Click Judge Demo button.
+- Added `/api/demo/judge-session` (`backend/app/api/routes_demo_auth.py`) and `enterJudgeDemo` in `AuthContext` so visitors/judges can explore every feature with 60 days of realistic data in one click.
+- Lazy-loaded heavy chart & map routes in `App.tsx` via `React.lazy` + `Suspense`.
 - Verified with `pytest` (`32 passed`), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 13: Landing page and polish.
+Prompt 14: Testing, security, deployment and final audit.
 
 ## Open bugs
 None.

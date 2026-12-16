@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes_assistant import router as assistant_router
 from app.api.routes_auth_profile import router as auth_profile_router
 from app.api.routes_dashboard import router as dashboard_router
+from app.api.routes_demo_auth import router as demo_auth_router
 from app.api.routes_earnings import router as earnings_router
 from app.api.routes_ev import router as ev_router
 from app.api.routes_heatmap import router as heatmap_router
@@ -39,6 +40,7 @@ app.add_middleware(
 app.include_router(assistant_router)
 app.include_router(auth_profile_router)
 app.include_router(dashboard_router)
+app.include_router(demo_auth_router)
 app.include_router(earnings_router)
 app.include_router(ev_router)
 app.include_router(heatmap_router)

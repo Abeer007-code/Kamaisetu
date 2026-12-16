@@ -357,6 +357,25 @@ export const en = {
       "Should I consider an EV?",
     ],
   },
+  landingPage: {
+    problemTitle: "The Problem: Gross Payout ≠ Real Take-Home",
+    problemDesc: "Delivery apps celebrate gross earnings, but fuel, waiting outside restaurants, empty returns, maintenance, and mobile data quietly cut 25–35% of your pay.",
+    tryDemoBtn: "Launch Judge Demo Account",
+    signUpBtn: "Create Free Account",
+    liveDemoTitle: "Live Interactive Bridge: Drag Payout & Distance",
+    sliderPayout: "Order Payout",
+    sliderDistance: "Delivery Distance",
+    modulesTitle: "Seven Financial Co-Pilot Modules",
+    platformsTitle: "Works With Your Payouts From",
+    platformsDisclaimer: "Independent tool — KamaiSetu has no official partnership with and never accesses Zomato, Swiggy, Blinkit, Zepto, or Rapido APIs.",
+    privacyTitle: "Privacy & Honesty Promises",
+    privacyPoints: [
+      "Screenshots are deleted right after OCR confirmation unless you choose to keep them.",
+      "Row Level Security keeps every rider's data strictly private.",
+      "Zone heatmaps use coarse zones only and require >=20 observations from >=5 riders.",
+      "KamaiSetu never auto-accepts or rejects orders.",
+    ],
+  },
 };
 
 export type TranslationKeys = typeof en;
