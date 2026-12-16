@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import App from "./App";
+import { AuthProvider } from "./context/AuthContext";
+import { AppContent } from "./App";
 
 describe("App", () => {
   it("renders KamaiSetu branding and shows API Connected when health succeeds", async () => {
@@ -18,7 +20,13 @@ describe("App", () => {
       })
     );
 
-    render(<App />);
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </MemoryRouter>
+    );
     expect(screen.getByText(/Har Kamai Ka Asli Hisaab/i)).toBeInTheDocument();
 
     await waitFor(() => {
@@ -26,5 +34,19 @@ describe("App", () => {
     });
 
     vi.unstubAllGlobals();
+  });
+
+  it("redirects unauthenticated access to /profile toward /login", async () => {
+    render(
+      <MemoryRouter initialEntries={["/profile"]}>
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Rider Login")).toBeInTheDocument();
+    });
   });
 });
