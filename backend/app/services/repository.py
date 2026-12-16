@@ -67,6 +67,22 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_earnings_user_date
                     ON earnings_records(user_id, record_date DESC);
+
+                CREATE TABLE IF NOT EXISTS vehicle_details (
+                    user_id TEXT PRIMARY KEY,
+                    vehicle_type TEXT NOT NULL DEFAULT 'petrol_bike',
+                    petrol_mileage_km_per_l REAL NOT NULL DEFAULT 45.0,
+                    petrol_price_paise_per_l INTEGER NOT NULL DEFAULT 10500,
+                    electricity_price_paise_per_kwh INTEGER NOT NULL DEFAULT 800,
+                    ev_efficiency_km_per_kwh REAL NOT NULL DEFAULT 30.0,
+                    daily_working_hours REAL NOT NULL DEFAULT 8.0,
+                    daily_km REAL NOT NULL DEFAULT 70.0,
+                    monthly_maintenance_paise INTEGER NOT NULL DEFAULT 130000,
+                    monthly_mobile_data_paise INTEGER NOT NULL DEFAULT 26000,
+                    working_days_per_month INTEGER NOT NULL DEFAULT 26,
+                    min_desired_hourly_paise INTEGER NOT NULL DEFAULT 10000,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
             for slug, name, sort_order in DEFAULT_PLATFORMS:
@@ -230,6 +246,86 @@ class LocalRepository:
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
         }
+
+    def get_or_create_vehicle(self, user_id: str) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM vehicle_details WHERE user_id = ?", (user_id,)
+            ).fetchone()
+            if row is None:
+                conn.execute(
+                    "INSERT INTO vehicle_details (user_id, updated_at) VALUES (?, ?)",
+                    (user_id, now),
+                )
+                row = conn.execute(
+                    "SELECT * FROM vehicle_details WHERE user_id = ?", (user_id,)
+                ).fetchone()
+        return {
+            "user_id": row["user_id"],
+            "vehicle_type": row["vehicle_type"],
+            "petrol_mileage_km_per_l": row["petrol_mileage_km_per_l"],
+            "petrol_price_paise_per_l": row["petrol_price_paise_per_l"],
+            "electricity_price_paise_per_kwh": row["electricity_price_paise_per_kwh"],
+            "ev_efficiency_km_per_kwh": row["ev_efficiency_km_per_kwh"],
+            "daily_working_hours": row["daily_working_hours"],
+            "daily_km": row["daily_km"],
+            "monthly_maintenance_paise": row["monthly_maintenance_paise"],
+            "monthly_mobile_data_paise": row["monthly_mobile_data_paise"],
+            "working_days_per_month": row["working_days_per_month"],
+            "min_desired_hourly_paise": row["min_desired_hourly_paise"],
+            "updated_at": row["updated_at"],
+        }
+
+    def upsert_vehicle(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        self.get_or_create_vehicle(user_id)
+        if "language" in data:
+            self.get_or_create_profile(user_id)
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE vehicle_details
+                SET vehicle_type = ?,
+                    petrol_mileage_km_per_l = ?,
+                    petrol_price_paise_per_l = ?,
+                    electricity_price_paise_per_kwh = ?,
+                    ev_efficiency_km_per_kwh = ?,
+                    daily_working_hours = ?,
+                    daily_km = ?,
+                    monthly_maintenance_paise = ?,
+                    monthly_mobile_data_paise = ?,
+                    working_days_per_month = ?,
+                    min_desired_hourly_paise = ?,
+                    updated_at = ?
+                WHERE user_id = ?
+                """,
+                (
+                    data["vehicle_type"],
+                    data["petrol_mileage_km_per_l"],
+                    data["petrol_price_paise_per_l"],
+                    data["electricity_price_paise_per_kwh"],
+                    data["ev_efficiency_km_per_kwh"],
+                    data["daily_working_hours"],
+                    data["daily_km"],
+                    data["monthly_maintenance_paise"],
+                    data["monthly_mobile_data_paise"],
+                    data["working_days_per_month"],
+                    data["min_desired_hourly_paise"],
+                    now,
+                    user_id,
+                ),
+            )
+            if "language" in data:
+                conn.execute(
+                    """
+                    UPDATE rider_profiles
+                    SET preferred_language = ?, onboarding_completed = 1, updated_at = ?
+                    WHERE user_id = ?
+                    """,
+                    (data["language"], now, user_id),
+                )
+        return self.get_or_create_vehicle(user_id)
 
 
 repo = LocalRepository()

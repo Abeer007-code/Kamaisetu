@@ -83,3 +83,77 @@ export function updateProfile(
     token
   );
 }
+
+export type VehicleType = "petrol_bike" | "electric_scooter" | "electric_bike";
+
+export interface VehicleSettings {
+  vehicle_type: VehicleType;
+  petrol_mileage_km_per_l: number;
+  petrol_price_paise_per_l: number;
+  electricity_price_paise_per_kwh: number;
+  ev_efficiency_km_per_kwh: number;
+  daily_working_hours: number;
+  daily_km: number;
+  monthly_maintenance_paise: number;
+  monthly_mobile_data_paise: number;
+  working_days_per_month: number;
+  min_desired_hourly_paise: number;
+  updated_at?: string;
+}
+
+export interface FuelStatus {
+  city: string;
+  petrol_price_paise_per_l: number;
+  source: "manual" | "live";
+  is_live: boolean;
+  last_updated_at: string;
+}
+
+export interface ProfitSummary {
+  gross_paise: number;
+  energy_paise: number;
+  energy_source: "actual" | "estimated";
+  maintenance_paise: number;
+  data_paise: number;
+  other_expenses_paise: number;
+  total_expenses_paise: number;
+  operating_profit_paise: number;
+  net_hourly_paise: number | null;
+  expense_pct: number;
+  daily_profit_paise: number;
+  monthly_projected_profit_paise: number;
+  waiting_opportunity_cost_paise: number;
+}
+
+export function fetchVehicleSettings(token: string): Promise<{
+  vehicle: VehicleSettings;
+  language: "en" | "hi";
+  onboarding_completed: boolean;
+  fuel_status: FuelStatus;
+}> {
+  return apiRequest("/api/vehicle", {}, token);
+}
+
+export function saveVehicleSettings(
+  token: string,
+  payload: VehicleSettings & { language: "en" | "hi" }
+): Promise<{ vehicle: VehicleSettings; daily_cost_preview: ProfitSummary }> {
+  return apiRequest(
+    "/api/vehicle",
+    { method: "PUT", body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export function calculatePreview(payload: {
+  gross_paise: number;
+  work_km: number;
+  online_hours: number;
+  idle_hours: number;
+  vehicle: VehicleSettings & { language: "en" | "hi" };
+}): Promise<{ summary: ProfitSummary }> {
+  return apiRequest("/api/calculate-preview", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

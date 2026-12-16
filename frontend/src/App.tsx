@@ -15,7 +15,9 @@ import {
   ResetPasswordPage,
 } from "./pages/AuthPages";
 import { LandingScreen, ModulePlaceholderScreen } from "./pages/ModuleScreens";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { SettingsPage } from "./pages/SettingsPage";
 
 type Lang = "en" | "hi";
 
@@ -37,16 +39,7 @@ export function AppContent() {
         <Route path="/reset-password" element={<ResetPasswordPage t={t} />} />
         <Route
           path="/onboarding"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.onboarding.title}
-              subtitle={t.screens.onboarding.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
+          element={<OnboardingPage t={t} lang={lang} onLangChange={setLang} />}
         />
         <Route
           path="/dashboard"
@@ -168,13 +161,10 @@ export function AppContent() {
         <Route
           path="/settings"
           element={
-            <ModulePlaceholderScreen
-              title={t.screens.settings.title}
-              subtitle={t.screens.settings.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.onboarding}
-              actionTo="/onboarding"
+            <SettingsPage
+              t={t}
+              lang={lang}
+              onToggleLang={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
             />
           }
         />

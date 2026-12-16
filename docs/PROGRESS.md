@@ -5,8 +5,8 @@
 | 1 | Rules and project setup | passed | 2026-12-16 |
 | 2 | Database, login and privacy | passed | 2026-12-16 |
 | 3 | Design system and app shell | passed | 2026-12-16 |
-| 4 | Onboarding and calculation engine | in progress | 2026-12-16 |
-| 5 | Earnings and screenshot OCR | not started | - |
+| 4 | Onboarding and calculation engine | passed | 2026-12-16 |
+| 5 | Earnings and screenshot OCR | in progress | 2026-12-16 |
 | 6 | Expenses, dashboard and daily card | not started | - |
 | 7 | Order Profitability Advisor (hero feature) | not started | - |
 | 8 | Dead-mile and waiting-time detector | not started | - |
@@ -18,16 +18,17 @@
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 4: Onboarding and calculation engine — building the single-source-of-truth backend calculation engine (integer paise), fuel price provider interface, unit tests, and onboarding/settings UI.
+Prompt 5: Earnings and screenshot OCR — building swappable Tesseract OCR (English + Hindi), duplicate detection (SHA-256 file hash + perceptual image hash + platform/date/amount), review/confirm UI, and multi-app earnings history.
 
-## What changed (Prompt 3)
-- Built "The Rider's Meter" design system in `frontend/src/components/ui/` (`BrandLogo`, `Button`, `Input`, `Select`, `Card`, `LaneDivider`, `MoneyFigure`, `StatusBadge`, `ChartWrapper`, `Drawer`, `ToastProvider`, `Skeleton`, `EmptyState`).
-- Added `ThemeContext` (light/dark), `formatINR` (`en-IN`) and `formatDateIST` (`DD/MM/YYYY`, `Asia/Kolkata`), and `MotionConfig reducedMotion="user"`.
-- Built responsive `AppShell` with desktop navy sidebar (`#14213D`), mobile top header, fixed mobile 5-tab bottom bar (Home, Earnings, raised Order Check, Insights, Profile), and mobile slide-over drawer so all 14+ routes are reachable at 360px and desktop.
-- Verified with `vitest` (`3 passed`) and `tsc -b && vite build` (0 errors).
+## What changed (Prompt 4)
+- Built single-source-of-truth backend calculation engine (`backend/app/core/calc_engine.py`) with all money math in integer paise, including gross (no double-counting incentives/bonuses), petrol & EV energy cost, daily maintenance & mobile data allocation, operating profit, net hourly (`None` when hours=0), expense %, and separate waiting opportunity cost.
+- Added swappable `FuelPriceProvider` (`backend/app/services/fuel_price.py`) with manual fallback + last updated timestamp.
+- Added `/api/vehicle`, `/api/fuel-price`, `/api/calculate-preview` (`backend/app/api/routes_onboarding.py`) and `vehicle_details` persistence.
+- Built `OnboardingPage` and `SettingsPage` in frontend with live backend cost preview.
+- Verified with `pytest` (`11 passed`, including ₹950 - ₹210 - ₹50 - ₹10 = ₹680), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 4: Onboarding and calculation engine.
+Prompt 5: Earnings and screenshot OCR.
 
 ## Open bugs
 None.
