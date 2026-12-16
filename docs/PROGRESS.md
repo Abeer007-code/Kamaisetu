@@ -38,6 +38,11 @@ All 14 prompts completed and verified.
 ## Open bugs
 None.
 
+## Live Browser QA (2026-12-16)
+- **Passed:** Landing (`API Connected`), One-Click Judge Demo (60 days loaded), Dashboard (`Daily`/`Weekly`/`Monthly` + Recharts + Daily Profit Card), Earnings (120 demo rows + platform/source filters), Expenses & Work Sessions, Order Check (Green `Profitable`, Yellow `Low profit`, Red `Loss-making`, Edit Details drawer, Save to History), Leak Detector, Heatmap (Leaflet OSM + Indore zones + filters + Real Aggregates privacy threshold), EV Simulator, Reports (`KamaiSetu_Report_2026-12.pdf` downloaded), AI Assistant (grounded reply), Profile, Hindi (`हिन्दी`) toggle, and `360x780` mobile layout (`0` horizontal overflow, bottom bar + drawer working).
+- **Fixed:** Polished Leak Detector's Shift Road Timeline bar (`initial={false}` + clearer segment contrast) so segments render immediately and visibly.
+- **Needs Owner Keys / Supabase:** Live Supabase Auth, RLS database persistence, optional live LLM key, and Vercel/Render deployment still require the owner steps below.
+
 ## BLOCKED (Owner-Only Manual Actions)
 1. **Run Supabase SQL Migrations:** In Supabase Dashboard -> SQL Editor, run in order:
    - `supabase/migrations/0001_initial_schema.sql`

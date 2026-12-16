@@ -228,30 +228,32 @@ export function LeakDetectorPage({ t }: { t: TranslationKeys }) {
               </span>
             </div>
 
-            <div className="mt-4 overflow-hidden rounded-xl border border-white/15 bg-slate-900 p-2">
-              <div className="flex h-9 w-full overflow-hidden rounded-lg">
+            <div className="mt-4 overflow-hidden rounded-xl border border-white/20 bg-slate-900/90 p-2.5">
+              <div className="relative flex h-10 w-full overflow-hidden rounded-lg bg-slate-800">
                 <motion.div
-                  initial={{ width: 0 }}
+                  initial={false}
                   animate={{ width: `${activeW}%` }}
                   transition={{ duration: 0.4 }}
-                  className="flex items-center justify-center bg-[#20C997] text-[11px] font-bold text-[#14213D]"
+                  className="flex items-center justify-center bg-[#20C997] text-xs font-extrabold text-[#14213D]"
                 >
-                  {analysis.active_pct}%
+                  {activeW > 6 ? `${analysis.active_pct}%` : ""}
                 </motion.div>
                 <motion.div
-                  initial={{ width: 0 }}
+                  initial={false}
                   animate={{ width: `${waitW}%` }}
-                  transition={{ duration: 0.4, delay: 0.1 }}
-                  className="flex items-center justify-center bg-[#F4A261] text-[11px] font-bold text-[#14213D]"
+                  transition={{ duration: 0.4 }}
+                  className="flex items-center justify-center bg-[#F4A261] text-xs font-extrabold text-[#14213D]"
                 >
-                  {analysis.waiting_pct > 5 ? `${analysis.waiting_pct}%` : ""}
+                  {waitW > 6 ? `${analysis.waiting_pct}%` : ""}
                 </motion.div>
                 <motion.div
-                  initial={{ width: 0 }}
+                  initial={false}
                   animate={{ width: `${emptyW}%` }}
-                  transition={{ duration: 0.4, delay: 0.2 }}
-                  className="bg-[#E63946]"
-                />
+                  transition={{ duration: 0.4 }}
+                  className="flex items-center justify-center bg-[#E63946] text-xs font-extrabold text-white"
+                >
+                  {emptyW > 6 ? `${Math.round(emptyW * 10) / 10}%` : ""}
+                </motion.div>
               </div>
               <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-300">
                 <span className="flex items-center gap-1.5">
