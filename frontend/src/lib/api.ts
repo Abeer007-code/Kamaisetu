@@ -565,3 +565,54 @@ export async function downloadReportPdf(token: string, month: string): Promise<B
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return await res.blob();
 }
+
+export interface HeatmapZone {
+  zone_code: string;
+  zone_name: string;
+  lat: number;
+  lng: number;
+  is_simulated: boolean;
+  real_stats_available: boolean;
+  observation_count?: number;
+  distinct_rider_count?: number;
+  avg_net_hourly_paise: number | null;
+  avg_earnings_paise: number | null;
+  avg_distance_km: number | null;
+  avg_fuel_cost_paise: number | null;
+  avg_wait_minutes: number | null;
+}
+
+export function fetchHeatmapZones(params: {
+  mode: "simulated" | "real";
+  platform: string;
+  time_slot: string;
+  vehicle_type: string;
+  date?: string;
+}): Promise<{
+  mode: "simulated" | "real";
+  city: string;
+  zones: HeatmapZone[];
+  insights: string[];
+  notice: string;
+}> {
+  const qs = new URLSearchParams({
+    mode: params.mode,
+    platform: params.platform,
+    time_slot: params.time_slot,
+    vehicle_type: params.vehicle_type,
+    ...(params.date ? { date: params.date } : {}),
+  });
+  return apiRequest(`/api/heatmap/zones?${qs.toString()}`);
+}
+
+export function fetchHeatmapConsent(token: string): Promise<{ opt_in: boolean }> {
+  return apiRequest("/api/heatmap/consent", {}, token);
+}
+
+export function updateHeatmapConsent(token: string, opt_in: boolean): Promise<{ opt_in: boolean }> {
+  return apiRequest("/api/heatmap/consent", { method: "PUT", body: JSON.stringify({ opt_in }) }, token);
+}
+
+export function withdrawHeatmapContributions(token: string): Promise<{ withdrawn: boolean; deleted_count: number }> {
+  return apiRequest("/api/heatmap/contributions", { method: "DELETE" }, token);
+}

@@ -166,6 +166,31 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_reports_user_month
                     ON monthly_reports(user_id, created_at DESC);
+
+                CREATE TABLE IF NOT EXISTS user_preferences (
+                    user_id TEXT PRIMARY KEY,
+                    zone_contribution_opt_in INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS zone_contributions (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    city TEXT NOT NULL DEFAULT 'Indore',
+                    zone_code TEXT NOT NULL,
+                    time_slot TEXT NOT NULL,
+                    platform_slug TEXT NOT NULL,
+                    vehicle_type TEXT NOT NULL,
+                    earnings_paise INTEGER NOT NULL,
+                    distance_km REAL NOT NULL,
+                    fuel_cost_paise INTEGER NOT NULL,
+                    wait_minutes INTEGER NOT NULL,
+                    net_hourly_paise INTEGER NOT NULL,
+                    contribution_date TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_zone_contrib_lookup
+                    ON zone_contributions(city, zone_code, time_slot, platform_slug, vehicle_type);
                 """
             )
             for slug, name, sort_order in DEFAULT_PLATFORMS:
@@ -787,6 +812,147 @@ class LocalRepository:
             d["includes_demo"] = bool(d["includes_demo"])
             out.append(d)
         return out
+
+    # --- Heatmap Consent & Coarse Zone Contributions ---
+    def get_zone_consent(self, user_id: str) -> bool:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT zone_contribution_opt_in FROM user_preferences WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        return bool(row["zone_contribution_opt_in"]) if row else False
+
+    def set_zone_consent(self, user_id: str, opt_in: bool) -> bool:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO user_preferences (user_id, zone_contribution_opt_in, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    zone_contribution_opt_in = excluded.zone_contribution_opt_in,
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, int(opt_in), now),
+            )
+        return opt_in
+
+    def add_zone_contribution(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        cid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO zone_contributions (
+                    id, user_id, city, zone_code, time_slot, platform_slug, vehicle_type,
+                    earnings_paise, distance_km, fuel_cost_paise, wait_minutes,
+                    net_hourly_paise, contribution_date, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    cid,
+                    user_id,
+                    data.get("city", "Indore"),
+                    data["zone_code"],
+                    data["time_slot"],
+                    data["platform_slug"],
+                    data["vehicle_type"],
+                    data["earnings_paise"],
+                    data["distance_km"],
+                    data["fuel_cost_paise"],
+                    data["wait_minutes"],
+                    data["net_hourly_paise"],
+                    data["contribution_date"],
+                    now,
+                ),
+            )
+            row = conn.execute("SELECT * FROM zone_contributions WHERE id = ?", (cid,)).fetchone()
+        return dict(row)
+
+    def delete_user_zone_contributions(self, user_id: str) -> int:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM zone_contributions WHERE user_id = ?", (user_id,))
+        self.set_zone_consent(user_id, False)
+        return cur.rowcount
+
+    def get_real_zone_aggregates(
+        self,
+        *,
+        city: str = "Indore",
+        platform: str = "all",
+        time_slot: str = "all",
+        vehicle_type: str = "all",
+        date_filter: str = "",
+    ) -> list[dict[str, Any]]:
+        clauses = ["city = ?"]
+        params: list[Any] = [city]
+        if platform != "all":
+            clauses.append("platform_slug = ?")
+            params.append(platform)
+        if time_slot != "all":
+            clauses.append("time_slot = ?")
+            params.append(time_slot)
+        if vehicle_type != "all":
+            clauses.append("vehicle_type = ?")
+            params.append(vehicle_type)
+        if date_filter:
+            clauses.append("contribution_date = ?")
+            params.append(date_filter)
+
+        where_sql = " AND ".join(clauses)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT
+                    zone_code,
+                    COUNT(*) AS observation_count,
+                    COUNT(DISTINCT user_id) AS distinct_rider_count,
+                    ROUND(AVG(earnings_paise)) AS avg_earnings_paise,
+                    ROUND(AVG(distance_km), 1) AS avg_distance_km,
+                    ROUND(AVG(fuel_cost_paise)) AS avg_fuel_cost_paise,
+                    ROUND(AVG(wait_minutes), 1) AS avg_wait_minutes,
+                    ROUND(AVG(net_hourly_paise)) AS avg_net_hourly_paise
+                FROM zone_contributions
+                WHERE {where_sql}
+                GROUP BY zone_code
+                """,
+                params,
+            ).fetchall()
+
+        results: list[dict[str, Any]] = []
+        for r in rows:
+            obs = int(r["observation_count"])
+            riders = int(r["distinct_rider_count"])
+            # Privacy threshold: >= 20 observations from >= 5 distinct riders
+            if obs >= 20 and riders >= 5:
+                results.append(
+                    {
+                        "zone_code": r["zone_code"],
+                        "real_stats_available": True,
+                        "observation_count": obs,
+                        "distinct_rider_count": riders,
+                        "avg_earnings_paise": int(r["avg_earnings_paise"]),
+                        "avg_distance_km": float(r["avg_distance_km"]),
+                        "avg_fuel_cost_paise": int(r["avg_fuel_cost_paise"]),
+                        "avg_wait_minutes": float(r["avg_wait_minutes"]),
+                        "avg_net_hourly_paise": int(r["avg_net_hourly_paise"]),
+                    }
+                )
+            else:
+                results.append(
+                    {
+                        "zone_code": r["zone_code"],
+                        "real_stats_available": False,
+                        "observation_count": obs,
+                        "distinct_rider_count": riders,
+                        "avg_earnings_paise": None,
+                        "avg_distance_km": None,
+                        "avg_fuel_cost_paise": None,
+                        "avg_wait_minutes": None,
+                        "avg_net_hourly_paise": None,
+                    }
+                )
+        return results
 
 
 repo = LocalRepository()

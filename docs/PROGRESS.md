@@ -12,22 +12,21 @@
 | 8 | Dead-mile and waiting-time detector | passed | 2026-12-16 |
 | 9 | Petrol vs EV simulator | passed | 2026-12-16 |
 | 10 | Monthly PDF report | passed | 2026-12-16 |
-| 11 | Heatmap and best shift advisor | in progress | 2026-12-16 |
-| 12 | AI assistant and Hindi | not started | - |
+| 11 | Heatmap and best shift advisor | passed | 2026-12-16 |
+| 12 | AI assistant and Hindi | in progress | 2026-12-16 |
 | 13 | Landing page and polish | not started | - |
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 11: Heatmap and best shift advisor — building Leaflet + OpenStreetMap net-profit heatmap for Indore, privacy-thresholded real zone aggregates (>= 20 obs, >= 5 riders), opt-in anonymised contribution/withdrawal/deletion, and filterable shift advisor.
+Prompt 12: AI assistant and Hindi — building server-side structured-summary AI assistant (EN/HI/Hinglish) behind a swappable LLM provider with rate limiting, never inventing numbers on empty accounts, plus full Hindi translation review.
 
-## What changed (Prompt 10)
-- Built ReportLab PDF generator (`backend/app/services/pdf_service.py`) with embedded Unicode font support (`Nirmala.ttc`/Noto/DejaVu for `₹` & Devanagari), KamaiSetu branding, exact disclaimer, and `"DEMO DATA INCLUDED"` watermark.
-- Added `/api/reports/preview`, `/api/reports/download`, and `/api/reports/history` (`backend/app/api/routes_reports.py`) using the same aggregation as the dashboard.
-- Built `ReportsPage` (`frontend/src/pages/ReportsPage.tsx`) with month selector, preview card, PDF download, and report history.
-- Verified with `pytest` (`27 passed`), `vitest` (`3 passed`), and `vite build`.
+## What changed (Prompt 11)
+- Added `Heatmap` APIs (`backend/app/api/routes_heatmap.py`) with configurable simulated Indore zones (never mixed with real observations), filters (platform, time_slot, vehicle_type, date), opt-in anonymised coarse zone contributions, withdrawal & deletion, and strict privacy thresholding (>= 20 observations from >= 5 distinct riders).
+- Built `HeatmapPage` (`frontend/src/pages/HeatmapPage.tsx`) using Leaflet + OpenStreetMap (`leaflet`), filter controls, zone cards, insights, and consent controls.
+- Verified with `pytest` (`29 passed`), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 11: Heatmap and best shift advisor.
+Prompt 12: AI assistant and Hindi.
 
 ## Open bugs
 None.

@@ -327,6 +327,22 @@ export const en = {
     historyTitle: "Generated Report History",
     hoursWorked: "Total Working Hours",
   },
+  heatmapPage: {
+    modeSimulated: "Simulated (Indore)",
+    modeReal: "Real Aggregates (>=20 obs, >=5 riders)",
+    timeSlot: "Time Slot",
+    morning: "Morning",
+    afternoon: "Afternoon",
+    evening: "Evening",
+    night: "Night",
+    allSlots: "All Slots",
+    allVehicles: "All Vehicles",
+    consentTitle: "Anonymised Zone Contribution (Opt-In)",
+    consentDesc: "Only coarse zone summaries are shared—never exact GPS locations. You can withdraw and delete your contributions anytime.",
+    optInLabel: "I consent to share anonymised coarse zone stats",
+    withdrawDelete: "Withdraw & Delete My Data",
+    belowThreshold: "Below privacy threshold (< 20 obs or < 5 riders) — real stats hidden",
+  },
 };
 
 export type TranslationKeys = typeof en;

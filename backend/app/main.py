@@ -6,6 +6,7 @@ from app.api.routes_auth_profile import router as auth_profile_router
 from app.api.routes_dashboard import router as dashboard_router
 from app.api.routes_earnings import router as earnings_router
 from app.api.routes_ev import router as ev_router
+from app.api.routes_heatmap import router as heatmap_router
 from app.api.routes_leaks import router as leaks_router
 from app.api.routes_onboarding import router as onboarding_router
 from app.api.routes_order_check import router as order_check_router
@@ -38,6 +39,7 @@ app.include_router(auth_profile_router)
 app.include_router(dashboard_router)
 app.include_router(earnings_router)
 app.include_router(ev_router)
+app.include_router(heatmap_router)
 app.include_router(leaks_router)
 app.include_router(onboarding_router)
 app.include_router(order_check_router)
