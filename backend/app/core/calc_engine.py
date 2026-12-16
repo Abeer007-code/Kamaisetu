@@ -152,3 +152,88 @@ def compute_period_profit(
         monthly_projected_profit_paise=monthly_projected_profit_paise,
         waiting_opportunity_cost_paise=waiting_opportunity_cost_paise,
     )
+
+
+@dataclass(frozen=True)
+class OrderCheckResult:
+    payout_paise: int
+    pickup_km: float
+    delivery_km: float
+    return_km: float
+    total_km: float
+    delivery_minutes: int
+    return_minutes: int
+    total_minutes: int
+    energy_cost_paise: int
+    maintenance_cost_paise: int
+    extra_cost_paise: int
+    operating_cost_paise: int
+    profit_paise: int
+    hourly_profit_paise: int | None
+    verdict: Literal["green", "yellow", "red"]
+    reason: str
+
+
+def evaluate_order(
+    *,
+    payout_paise: int,
+    pickup_km: float,
+    delivery_km: float,
+    return_km: float,
+    delivery_minutes: int,
+    return_minutes: int,
+    extra_cost_paise: int,
+    vehicle: VehicleConfig,
+) -> OrderCheckResult:
+    """Evaluate single-order profitability in integer paise."""
+    total_km = round(max(0.0, pickup_km) + max(0.0, delivery_km) + max(0.0, return_km), 2)
+    energy_cost_paise = compute_energy_cost_paise(total_km, vehicle)
+
+    daily_maint = compute_daily_maintenance_paise(vehicle)
+    maint_per_km = daily_maint / max(vehicle.daily_km, 1.0)
+    maintenance_cost_paise = round(total_km * maint_per_km)
+
+    extras = max(0, extra_cost_paise)
+    operating_cost_paise = energy_cost_paise + maintenance_cost_paise + extras
+    profit_paise = payout_paise - operating_cost_paise
+
+    total_minutes = max(0, delivery_minutes) + max(0, return_minutes)
+    hourly_profit_paise: int | None = (
+        round(profit_paise / (total_minutes / 60.0)) if total_minutes > 0 else None
+    )
+
+    if profit_paise <= 0:
+        verdict: Literal["green", "yellow", "red"] = "red"
+        reason = (
+            "Loss-making: estimated fuel, maintenance, and extras meet or exceed the payout."
+            if profit_paise == 0
+            else "Loss-making: operating cost is higher than the payout."
+        )
+    elif hourly_profit_paise is None:
+        verdict = "yellow"
+        reason = "Positive profit, but duration is 0 min so hourly target cannot be verified."
+    elif hourly_profit_paise >= vehicle.min_desired_hourly_paise:
+        verdict = "green"
+        reason = "Profitable: positive profit and meets your hourly income target."
+    else:
+        verdict = "yellow"
+        reason = "Low profit: positive margin, but below your hourly income target."
+
+    return OrderCheckResult(
+        payout_paise=payout_paise,
+        pickup_km=pickup_km,
+        delivery_km=delivery_km,
+        return_km=return_km,
+        total_km=total_km,
+        delivery_minutes=delivery_minutes,
+        return_minutes=return_minutes,
+        total_minutes=total_minutes,
+        energy_cost_paise=energy_cost_paise,
+        maintenance_cost_paise=maintenance_cost_paise,
+        extra_cost_paise=extras,
+        operating_cost_paise=operating_cost_paise,
+        profit_paise=profit_paise,
+        hourly_profit_paise=hourly_profit_paise,
+        verdict=verdict,
+        reason=reason,
+    )

@@ -19,6 +19,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { EarningsPage } from "./pages/EarningsPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { OrderCheckPage } from "./pages/OrderCheckPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
 
@@ -47,19 +48,7 @@ export function AppContent() {
         <Route path="/dashboard" element={<DashboardPage t={t} />} />
         <Route path="/earnings" element={<EarningsPage t={t} />} />
         <Route path="/expenses" element={<ExpensesPage t={t} />} />
-        <Route
-          path="/order-check"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.orderCheck.title}
-              subtitle={t.screens.orderCheck.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
-        />
+        <Route path="/order-check" element={<OrderCheckPage t={t} />} />
         <Route
           path="/leak-detector"
           element={

@@ -375,3 +375,68 @@ export function loadDemoData(token: string): Promise<{ loaded_days: number }> {
 export function clearDemoData(token: string): Promise<{ removed_records: number }> {
   return apiRequest("/api/demo/clear", { method: "DELETE" }, token);
 }
+
+export interface OrderCheckPayload {
+  platform_slug: PlatformSlug;
+  payout_paise: number;
+  pickup_km: number;
+  delivery_km: number;
+  return_km: number;
+  delivery_minutes: number;
+  return_minutes: number;
+  extra_cost_paise: number;
+  vehicle_type: VehicleType;
+  petrol_mileage_km_per_l: number;
+  petrol_price_paise_per_l: number;
+  electricity_price_paise_per_kwh: number;
+  ev_efficiency_km_per_kwh: number;
+  monthly_maintenance_paise: number;
+  working_days_per_month: number;
+  daily_km: number;
+  min_desired_hourly_paise: number;
+}
+
+export interface OrderCheckResult {
+  payout_paise: number;
+  pickup_km: number;
+  delivery_km: number;
+  return_km: number;
+  total_km: number;
+  delivery_minutes: number;
+  return_minutes: number;
+  total_minutes: number;
+  energy_cost_paise: number;
+  maintenance_cost_paise: number;
+  extra_cost_paise: number;
+  operating_cost_paise: number;
+  profit_paise: number;
+  hourly_profit_paise: number | null;
+  verdict: "green" | "yellow" | "red";
+  reason: string;
+}
+
+export function evaluateOrderCheck(
+  payload: OrderCheckPayload
+): Promise<{ result: OrderCheckResult; disclaimer: string }> {
+  return apiRequest("/api/order-check/evaluate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function saveOrderCheck(
+  token: string,
+  payload: OrderCheckPayload
+): Promise<{ record: OrderCheckResult & { id: string; platform_slug: PlatformSlug; created_at: string }; result: OrderCheckResult }> {
+  return apiRequest(
+    "/api/order-check/save",
+    { method: "POST", body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export function fetchOrderCheckHistory(token: string): Promise<{
+  records: Array<OrderCheckResult & { id: string; platform_slug: PlatformSlug; created_at: string }>;
+}> {
+  return apiRequest("/api/order-check/history", {}, token);
+}

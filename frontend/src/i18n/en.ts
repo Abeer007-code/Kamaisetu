@@ -258,6 +258,29 @@ export const en = {
     replayReceipt: "Replay Tear-Off",
     estimateNote: "Per-platform profit is an estimate when platform km are not tracked separately.",
   },
+  orderCheckPage: {
+    payoutLabel: "Order Payout (₹)",
+    distanceLabel: "Pickup-to-Drop Distance (km)",
+    editDetails: "Edit details",
+    saveCheck: "Save to History",
+    verdictGreen: "Profitable",
+    verdictYellow: "Low profit",
+    verdictRed: "Loss-making",
+    totalDistance: "Total Distance",
+    returnDistance: "Return Distance",
+    energyCost: "Fuel / EV Cost",
+    profit: "Net Profit",
+    hourlyIncome: "Hourly Income",
+    pickupKm: "Pickup Distance (km)",
+    returnKm: "Return Distance (km)",
+    deliveryMins: "Delivery Duration (min)",
+    returnMins: "Return Duration (min)",
+    extraCost: "Extra Expense (₹)",
+    disclaimer:
+      "Estimates only. KamaiSetu never accepts or rejects orders and never touches delivery apps.",
+    historyTitle: "Saved Order Checks",
+    savedToast: "Order check saved to history.",
+  },
 };
 
 export type TranslationKeys = typeof en;

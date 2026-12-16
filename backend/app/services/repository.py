@@ -131,6 +131,27 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_sessions_user_date
                     ON working_sessions(user_id, session_date DESC);
+
+                CREATE TABLE IF NOT EXISTS delivery_orders (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    platform_slug TEXT NOT NULL DEFAULT 'independent',
+                    payout_paise INTEGER NOT NULL,
+                    pickup_km REAL NOT NULL DEFAULT 0,
+                    delivery_km REAL NOT NULL DEFAULT 0,
+                    return_km REAL NOT NULL DEFAULT 0,
+                    total_km REAL NOT NULL DEFAULT 0,
+                    delivery_minutes INTEGER NOT NULL DEFAULT 0,
+                    return_minutes INTEGER NOT NULL DEFAULT 0,
+                    extra_cost_paise INTEGER NOT NULL DEFAULT 0,
+                    operating_cost_paise INTEGER NOT NULL,
+                    profit_paise INTEGER NOT NULL,
+                    hourly_profit_paise INTEGER,
+                    verdict TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_orders_user_created
+                    ON delivery_orders(user_id, created_at DESC);
                 """
             )
             for slug, name, sort_order in DEFAULT_PLATFORMS:
@@ -658,6 +679,58 @@ class LocalRepository:
                 )
                 deleted += cur.rowcount
         return deleted
+
+    # --- Delivery Orders (Order Check History) ---
+    def create_order_check(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        oid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO delivery_orders (
+                    id, user_id, platform_slug, payout_paise, pickup_km, delivery_km,
+                    return_km, total_km, delivery_minutes, return_minutes,
+                    extra_cost_paise, operating_cost_paise, profit_paise,
+                    hourly_profit_paise, verdict, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    oid,
+                    user_id,
+                    data.get("platform_slug", "independent"),
+                    data["payout_paise"],
+                    data["pickup_km"],
+                    data["delivery_km"],
+                    data["return_km"],
+                    data["total_km"],
+                    data["delivery_minutes"],
+                    data["return_minutes"],
+                    data["extra_cost_paise"],
+                    data["operating_cost_paise"],
+                    data["profit_paise"],
+                    data.get("hourly_profit_paise"),
+                    data["verdict"],
+                    now,
+                ),
+            )
+            row = conn.execute("SELECT * FROM delivery_orders WHERE id = ?", (oid,)).fetchone()
+        return dict(row)
+
+    def list_order_checks(self, user_id: str) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM delivery_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
+                (user_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def delete_order_check(self, user_id: str, order_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM delivery_orders WHERE id = ? AND user_id = ?",
+                (order_id, user_id),
+            )
+        return cur.rowcount > 0
 
 
 repo = LocalRepository()
