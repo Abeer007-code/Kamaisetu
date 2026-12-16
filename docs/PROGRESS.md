@@ -11,23 +11,23 @@
 | 7 | Order Profitability Advisor (hero feature) | passed | 2026-12-16 |
 | 8 | Dead-mile and waiting-time detector | passed | 2026-12-16 |
 | 9 | Petrol vs EV simulator | passed | 2026-12-16 |
-| 10 | Monthly PDF report | in progress | 2026-12-16 |
-| 11 | Heatmap and best shift advisor | not started | - |
+| 10 | Monthly PDF report | passed | 2026-12-16 |
+| 11 | Heatmap and best shift advisor | in progress | 2026-12-16 |
 | 12 | AI assistant and Hindi | not started | - |
 | 13 | Landing page and polish | not started | - |
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 10: Monthly PDF report — installing ReportLab, building PDF generator with embedded ₹/Devanagari font, exact disclaimer, demo-data watermark, report history, and ReportsPage UI.
+Prompt 11: Heatmap and best shift advisor — building Leaflet + OpenStreetMap net-profit heatmap for Indore, privacy-thresholded real zone aggregates (>= 20 obs, >= 5 riders), opt-in anonymised contribution/withdrawal/deletion, and filterable shift advisor.
 
-## What changed (Prompt 9)
-- Added `simulate_ev_comparison` to `backend/app/core/calc_engine.py` comparing current petrol, electric scooter, rented EV, and owned EV in integer paise, with break-even months and clear non-break-even messaging.
-- Added `/api/ev-simulator/compare` (`backend/app/api/routes_ev.py`) and tests (`backend/tests/test_ev_simulator.py`) covering saving and non-saving cases.
-- Built `EvSimulatorPage` (`frontend/src/pages/EvSimulatorPage.tsx`) with labeled sample assumptions, animated parallel-roads cost race, and Recharts stacked breakdown.
-- Verified with `pytest` (`26 passed`), `vitest` (`3 passed`), and `vite build`.
+## What changed (Prompt 10)
+- Built ReportLab PDF generator (`backend/app/services/pdf_service.py`) with embedded Unicode font support (`Nirmala.ttc`/Noto/DejaVu for `₹` & Devanagari), KamaiSetu branding, exact disclaimer, and `"DEMO DATA INCLUDED"` watermark.
+- Added `/api/reports/preview`, `/api/reports/download`, and `/api/reports/history` (`backend/app/api/routes_reports.py`) using the same aggregation as the dashboard.
+- Built `ReportsPage` (`frontend/src/pages/ReportsPage.tsx`) with month selector, preview card, PDF download, and report history.
+- Verified with `pytest` (`27 passed`), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 10: Monthly PDF report.
+Prompt 11: Heatmap and best shift advisor.
 
 ## Open bugs
 None.

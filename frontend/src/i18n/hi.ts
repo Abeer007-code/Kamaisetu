@@ -321,4 +321,12 @@ export const hi: TranslationKeys = {
     ownedEv: "अपना EV",
     sampleNote: "EV किराया, बैटरी और मेंटेनेंस के डिफ़ॉल्ट मान संपादन योग्य नमूना अनुमान हैं।",
   },
+  reportsPage: {
+    selectMonth: "रिपोर्ट का महीना",
+    downloadBtn: "PDF रिपोर्ट डाउनलोड करें",
+    downloading: "PDF बन रहा है...",
+    demoWatermarkNote: "इस महीने में डेमो डेटा शामिल है — PDF पर डेमो वॉटरमार्क होगा।",
+    historyTitle: "पिछली जनरेट की गई रिपोर्ट्स",
+    hoursWorked: "कुल काम के घंटे",
+  },
 };

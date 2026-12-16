@@ -523,3 +523,45 @@ export function comparePetrolVsEv(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export interface MonthlyReportPreview {
+  rider_name: string;
+  report_month: string;
+  start_date: string;
+  end_date: string;
+  incentives_paise: number;
+  bonuses_paise: number;
+  includes_demo: boolean;
+  disclaimer: string;
+  summary: ProfitSummary;
+  online_minutes: number;
+  platform_totals: Record<string, number>;
+}
+
+export interface MonthlyReportHistoryItem {
+  id: string;
+  report_month: string;
+  total_gross_paise: number;
+  total_expenses_paise: number;
+  operating_profit_paise: number;
+  net_hourly_paise: number | null;
+  includes_demo: boolean;
+  created_at: string;
+}
+
+export function fetchReportPreview(token: string, month: string): Promise<MonthlyReportPreview> {
+  return apiRequest(`/api/reports/preview?month=${encodeURIComponent(month)}`, {}, token);
+}
+
+export function fetchReportHistory(token: string): Promise<{ reports: MonthlyReportHistoryItem[] }> {
+  return apiRequest("/api/reports/history", {}, token);
+}
+
+export async function downloadReportPdf(token: string, month: string): Promise<Blob> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/reports/download?month=${encodeURIComponent(month)}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.blob();
+}

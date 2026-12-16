@@ -152,6 +152,20 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_orders_user_created
                     ON delivery_orders(user_id, created_at DESC);
+
+                CREATE TABLE IF NOT EXISTS monthly_reports (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    report_month TEXT NOT NULL,
+                    total_gross_paise INTEGER NOT NULL,
+                    total_expenses_paise INTEGER NOT NULL,
+                    operating_profit_paise INTEGER NOT NULL,
+                    net_hourly_paise INTEGER,
+                    includes_demo INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_reports_user_month
+                    ON monthly_reports(user_id, created_at DESC);
                 """
             )
             for slug, name, sort_order in DEFAULT_PLATFORMS:
@@ -731,6 +745,48 @@ class LocalRepository:
                 (order_id, user_id),
             )
         return cur.rowcount > 0
+
+    # --- Monthly Reports History ---
+    def create_monthly_report(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        rid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO monthly_reports (
+                    id, user_id, report_month, total_gross_paise, total_expenses_paise,
+                    operating_profit_paise, net_hourly_paise, includes_demo, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    rid,
+                    user_id,
+                    data["report_month"],
+                    data["total_gross_paise"],
+                    data["total_expenses_paise"],
+                    data["operating_profit_paise"],
+                    data.get("net_hourly_paise"),
+                    int(data.get("includes_demo", False)),
+                    now,
+                ),
+            )
+            row = conn.execute("SELECT * FROM monthly_reports WHERE id = ?", (rid,)).fetchone()
+        res = dict(row)
+        res["includes_demo"] = bool(res["includes_demo"])
+        return res
+
+    def list_monthly_reports(self, user_id: str) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM monthly_reports WHERE user_id = ? ORDER BY created_at DESC LIMIT 30",
+                (user_id,),
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["includes_demo"] = bool(d["includes_demo"])
+            out.append(d)
+        return out
 
 
 repo = LocalRepository()

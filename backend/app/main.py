@@ -9,6 +9,7 @@ from app.api.routes_ev import router as ev_router
 from app.api.routes_leaks import router as leaks_router
 from app.api.routes_onboarding import router as onboarding_router
 from app.api.routes_order_check import router as order_check_router
+from app.api.routes_reports import router as reports_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -40,6 +41,7 @@ app.include_router(ev_router)
 app.include_router(leaks_router)
 app.include_router(onboarding_router)
 app.include_router(order_check_router)
+app.include_router(reports_router)
 
 
 @app.get("/api/health")

@@ -23,6 +23,7 @@ import { LeakDetectorPage } from "./pages/LeakDetectorPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { OrderCheckPage } from "./pages/OrderCheckPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 type Lang = "en" | "hi";
@@ -66,19 +67,7 @@ export function AppContent() {
           }
         />
         <Route path="/ev-simulator" element={<EvSimulatorPage t={t} />} />
-        <Route
-          path="/reports"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.reports.title}
-              subtitle={t.screens.reports.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
-        />
+        <Route path="/reports" element={<ReportsPage t={t} />} />
         <Route
           path="/assistant"
           element={

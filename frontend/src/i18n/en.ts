@@ -319,6 +319,14 @@ export const en = {
     ownedEv: "Owned EV",
     sampleNote: "All default EV rental, battery, and maintenance values are editable sample assumptions.",
   },
+  reportsPage: {
+    selectMonth: "Reporting Month",
+    downloadBtn: "Download PDF Report",
+    downloading: "Generating PDF...",
+    demoWatermarkNote: "Demo records are included in this month — PDF will include a DEMO DATA watermark.",
+    historyTitle: "Generated Report History",
+    hoursWorked: "Total Working Hours",
+  },
 };
 
 export type TranslationKeys = typeof en;
