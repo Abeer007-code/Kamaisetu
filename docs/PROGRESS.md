@@ -7,8 +7,8 @@
 | 3 | Design system and app shell | passed | 2026-12-16 |
 | 4 | Onboarding and calculation engine | passed | 2026-12-16 |
 | 5 | Earnings and screenshot OCR | passed | 2026-12-16 |
-| 6 | Expenses, dashboard and daily card | in progress | 2026-12-16 |
-| 7 | Order Profitability Advisor (hero feature) | not started | - |
+| 6 | Expenses, dashboard and daily card | passed | 2026-12-16 |
+| 7 | Order Profitability Advisor (hero feature) | in progress | 2026-12-16 |
 | 8 | Dead-mile and waiting-time detector | not started | - |
 | 9 | Petrol vs EV simulator | not started | - |
 | 10 | Monthly PDF report | not started | - |
@@ -18,16 +18,15 @@
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 6: Expenses, dashboard and daily card — building expenses & work session CRUD, Recharts dashboard with receipt tear-off profit animation, daily profit card, WhatsApp Business API interface, and 60-day demo data loader/remover.
+Prompt 7: Order Profitability Advisor (hero feature) — building Order Check calculation engine, `/api/order-check` endpoints, unit tests (green, yellow, red, zero profit, zero duration), and 3-second mobile-first Order Check UI with animated meter needle.
 
-## What changed (Prompt 5)
-- Built swappable `TesseractOcrProvider` (`eng+hin`) + layout-agnostic EN/HI payout parser + SHA-256 `file_hash` and 64-bit perceptual `image_hash` (`backend/app/services/ocr_service.py`).
-- Added `/api/earnings/ocr-upload`, `/api/earnings/ocr-confirm`, `/api/earnings/{id}`, `/api/earnings/{id}/duplicate`, and `/api/earnings/summary/overview` (`backend/app/api/routes_earnings.py`).
-- Built `EarningsPage` (`frontend/src/pages/EarningsPage.tsx`) with animated scan line, side-by-side OCR review with low-confidence highlights, duplicate warnings, privacy-first image deletion, manual entry, edit, duplicate, delete with undo, filters, and platform breakdown.
-- Verified with `pytest` (`13 passed`), `vitest` (`3 passed`), and `vite build`.
+## What changed (Prompt 6)
+- Added `expense_records` and `working_sessions` CRUD, `WhatsAppNotificationProvider` interface (`backend/app/services/notification_service.py`, never claims sent without config), `/api/dashboard` aggregation (preventing actual fuel from double-counting estimated fuel), and 60-day `/api/demo/load` + `/api/demo/clear` (`backend/app/api/routes_dashboard.py`).
+- Built `ExpensesPage` (expenses + work sessions + edit/delete/undo) and `DashboardPage` (receipt tear-off animation, Recharts Daily/Weekly/Monthly chart, Daily Profit Card, 60-day demo toggle).
+- Verified with `pytest` (`15 passed`), `vitest` (`3 passed`), and `vite build`.
 
 ## Next step
-Prompt 6: Expenses, dashboard and daily card.
+Prompt 7: Order Profitability Advisor (hero feature).
 
 ## Open bugs
 None.

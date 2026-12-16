@@ -99,6 +99,38 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_screenshots_user_hashes
                     ON uploaded_screenshots(user_id, file_hash, image_hash);
+
+                CREATE TABLE IF NOT EXISTS expense_records (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    expense_date TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    amount_paise INTEGER NOT NULL,
+                    notes TEXT NOT NULL DEFAULT '',
+                    is_demo INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_expenses_user_date
+                    ON expense_records(user_id, expense_date DESC);
+
+                CREATE TABLE IF NOT EXISTS working_sessions (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    session_date TEXT NOT NULL,
+                    online_minutes INTEGER NOT NULL,
+                    active_minutes INTEGER NOT NULL DEFAULT 0,
+                    restaurant_wait_minutes INTEGER NOT NULL DEFAULT 0,
+                    dark_store_wait_minutes INTEGER NOT NULL DEFAULT 0,
+                    travel_without_order_minutes INTEGER NOT NULL DEFAULT 0,
+                    work_km REAL NOT NULL DEFAULT 0,
+                    empty_return_km REAL NOT NULL DEFAULT 0,
+                    is_demo INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_sessions_user_date
+                    ON working_sessions(user_id, session_date DESC);
                 """
             )
             for slug, name, sort_order in DEFAULT_PLATFORMS:
@@ -456,6 +488,176 @@ class LocalRepository:
                 (int(keep_image), next_path, now, screenshot_id, user_id),
             )
         return temp_path if not keep_image else None
+
+    # --- Expenses CRUD ---
+    def create_expense(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        eid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO expense_records (id, user_id, expense_date, category, amount_paise, notes, is_demo, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    eid,
+                    user_id,
+                    data["expense_date"],
+                    data["category"],
+                    data["amount_paise"],
+                    data.get("notes", ""),
+                    int(data.get("is_demo", False)),
+                    now,
+                    now,
+                ),
+            )
+        return self.get_expense(user_id, eid)  # type: ignore[return-value]
+
+    def list_expenses(self, user_id: str) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM expense_records WHERE user_id = ? ORDER BY expense_date DESC, created_at DESC",
+                (user_id,),
+            ).fetchall()
+        return [self._row_to_expense(r) for r in rows]
+
+    def get_expense(self, user_id: str, expense_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM expense_records WHERE id = ? AND user_id = ?",
+                (expense_id, user_id),
+            ).fetchone()
+        return self._row_to_expense(row) if row else None
+
+    def update_expense(self, user_id: str, expense_id: str, data: dict[str, Any]) -> dict[str, Any] | None:
+        if self.get_expense(user_id, expense_id) is None:
+            return None
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE expense_records
+                SET expense_date = ?, category = ?, amount_paise = ?, notes = ?, updated_at = ?
+                WHERE id = ? AND user_id = ?
+                """,
+                (
+                    data["expense_date"],
+                    data["category"],
+                    data["amount_paise"],
+                    data.get("notes", ""),
+                    now,
+                    expense_id,
+                    user_id,
+                ),
+            )
+        return self.get_expense(user_id, expense_id)
+
+    def delete_expense(self, user_id: str, expense_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM expense_records WHERE id = ? AND user_id = ?",
+                (expense_id, user_id),
+            )
+        return cur.rowcount > 0
+
+    @staticmethod
+    def _row_to_expense(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "id": row["id"],
+            "user_id": row["user_id"],
+            "expense_date": row["expense_date"],
+            "category": row["category"],
+            "amount_paise": row["amount_paise"],
+            "notes": row["notes"],
+            "is_demo": bool(row["is_demo"]),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    # --- Working Sessions CRUD ---
+    def create_session(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        sid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO working_sessions (
+                    id, user_id, session_date, online_minutes, active_minutes,
+                    restaurant_wait_minutes, dark_store_wait_minutes, travel_without_order_minutes,
+                    work_km, empty_return_km, is_demo, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sid,
+                    user_id,
+                    data["session_date"],
+                    data["online_minutes"],
+                    data.get("active_minutes", 0),
+                    data.get("restaurant_wait_minutes", 0),
+                    data.get("dark_store_wait_minutes", 0),
+                    data.get("travel_without_order_minutes", 0),
+                    data.get("work_km", 0.0),
+                    data.get("empty_return_km", 0.0),
+                    int(data.get("is_demo", False)),
+                    now,
+                    now,
+                ),
+            )
+        return self.get_session(user_id, sid)  # type: ignore[return-value]
+
+    def list_sessions(self, user_id: str) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM working_sessions WHERE user_id = ? ORDER BY session_date DESC, created_at DESC",
+                (user_id,),
+            ).fetchall()
+        return [self._row_to_session(r) for r in rows]
+
+    def get_session(self, user_id: str, session_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM working_sessions WHERE id = ? AND user_id = ?",
+                (session_id, user_id),
+            ).fetchone()
+        return self._row_to_session(row) if row else None
+
+    def delete_session(self, user_id: str, session_id: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM working_sessions WHERE id = ? AND user_id = ?",
+                (session_id, user_id),
+            )
+        return cur.rowcount > 0
+
+    @staticmethod
+    def _row_to_session(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "id": row["id"],
+            "user_id": row["user_id"],
+            "session_date": row["session_date"],
+            "online_minutes": row["online_minutes"],
+            "active_minutes": row["active_minutes"],
+            "restaurant_wait_minutes": row["restaurant_wait_minutes"],
+            "dark_store_wait_minutes": row["dark_store_wait_minutes"],
+            "travel_without_order_minutes": row["travel_without_order_minutes"],
+            "work_km": row["work_km"],
+            "empty_return_km": row["empty_return_km"],
+            "is_demo": bool(row["is_demo"]),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    # --- Demo Data Management ---
+    def clear_demo_data(self, user_id: str) -> int:
+        deleted = 0
+        with self._connect() as conn:
+            for table in ("earnings_records", "expense_records", "working_sessions"):
+                cur = conn.execute(
+                    f"DELETE FROM {table} WHERE user_id = ? AND is_demo = 1",
+                    (user_id,),
+                )
+                deleted += cur.rowcount
+        return deleted
 
 
 repo = LocalRepository()

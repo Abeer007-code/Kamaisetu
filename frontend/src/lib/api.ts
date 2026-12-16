@@ -266,3 +266,112 @@ export function confirmOcrScreenshot(
 ): Promise<{ record: EarningRecord; image_deleted: boolean }> {
   return apiRequest("/api/earnings/ocr-confirm", { method: "POST", body: JSON.stringify(payload) }, token);
 }
+
+export type ExpenseCategory = "fuel" | "charging" | "maintenance" | "data" | "other";
+
+export interface ExpenseRecord {
+  id: string;
+  expense_date: string;
+  category: ExpenseCategory;
+  amount_paise: number;
+  notes: string;
+  is_demo?: boolean;
+}
+
+export interface SessionRecord {
+  id: string;
+  session_date: string;
+  online_minutes: number;
+  active_minutes: number;
+  restaurant_wait_minutes: number;
+  dark_store_wait_minutes: number;
+  travel_without_order_minutes: number;
+  work_km: number;
+  empty_return_km: number;
+  is_demo?: boolean;
+}
+
+export interface DashboardResponse {
+  period: "daily" | "weekly" | "monthly";
+  start_date: string;
+  end_date: string;
+  summary: ProfitSummary;
+  online_minutes: number;
+  active_minutes: number;
+  idle_minutes: number;
+  work_km: number;
+  platform_totals: Record<string, number>;
+  best_platform: { platform_slug: string; gross_paise: number; is_estimate: boolean } | null;
+  per_platform_profit_is_estimate: boolean;
+  days_active: number;
+  chart_series: Array<{
+    date: string;
+    label: string;
+    gross_rupees: number;
+    expenses_rupees: number;
+    profit_rupees: number;
+  }>;
+  daily_card: {
+    date: string;
+    summary: ProfitSummary;
+    online_minutes: number;
+    idle_minutes: number;
+    platform_totals: Record<string, number>;
+    best_platform: { platform_slug: string; gross_paise: number; is_estimate: boolean } | null;
+    whatsapp_status: { sent: boolean; configured: boolean; detail: string };
+  };
+  has_demo_data: boolean;
+}
+
+export function fetchExpenses(token: string): Promise<{ records: ExpenseRecord[] }> {
+  return apiRequest("/api/expenses", {}, token);
+}
+
+export function createExpense(
+  token: string,
+  payload: Omit<ExpenseRecord, "id" | "is_demo">
+): Promise<{ record: ExpenseRecord }> {
+  return apiRequest("/api/expenses", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function updateExpense(
+  token: string,
+  id: string,
+  payload: Omit<ExpenseRecord, "id" | "is_demo">
+): Promise<{ record: ExpenseRecord }> {
+  return apiRequest(`/api/expenses/${id}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export function deleteExpense(token: string, id: string): Promise<{ deleted: boolean }> {
+  return apiRequest(`/api/expenses/${id}`, { method: "DELETE" }, token);
+}
+
+export function fetchSessions(token: string): Promise<{ records: SessionRecord[] }> {
+  return apiRequest("/api/sessions", {}, token);
+}
+
+export function createSession(
+  token: string,
+  payload: Omit<SessionRecord, "id" | "is_demo">
+): Promise<{ record: SessionRecord }> {
+  return apiRequest("/api/sessions", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function deleteSession(token: string, id: string): Promise<{ deleted: boolean }> {
+  return apiRequest(`/api/sessions/${id}`, { method: "DELETE" }, token);
+}
+
+export function fetchDashboard(
+  token: string,
+  period: "daily" | "weekly" | "monthly"
+): Promise<DashboardResponse> {
+  return apiRequest(`/api/dashboard?period=${period}`, {}, token);
+}
+
+export function loadDemoData(token: string): Promise<{ loaded_days: number }> {
+  return apiRequest("/api/demo/load", { method: "POST" }, token);
+}
+
+export function clearDemoData(token: string): Promise<{ removed_records: number }> {
+  return apiRequest("/api/demo/clear", { method: "DELETE" }, token);
+}

@@ -15,7 +15,9 @@ import {
   ResetPasswordPage,
 } from "./pages/AuthPages";
 import { LandingScreen, ModulePlaceholderScreen } from "./pages/ModuleScreens";
+import { DashboardPage } from "./pages/DashboardPage";
 import { EarningsPage } from "./pages/EarningsPage";
+import { ExpensesPage } from "./pages/ExpensesPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -42,33 +44,9 @@ export function AppContent() {
           path="/onboarding"
           element={<OnboardingPage t={t} lang={lang} onLangChange={setLang} />}
         />
-        <Route
-          path="/dashboard"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.dashboard.title}
-              subtitle={t.screens.dashboard.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.earnings}
-              actionTo="/earnings"
-            />
-          }
-        />
+        <Route path="/dashboard" element={<DashboardPage t={t} />} />
         <Route path="/earnings" element={<EarningsPage t={t} />} />
-        <Route
-          path="/expenses"
-          element={
-            <ModulePlaceholderScreen
-              title={t.screens.expenses.title}
-              subtitle={t.screens.expenses.subtitle}
-              emptyTitle={t.common.emptyTitle}
-              emptyDesc={t.common.emptyDesc}
-              actionLabel={t.nav.dashboard}
-              actionTo="/dashboard"
-            />
-          }
-        />
+        <Route path="/expenses" element={<ExpensesPage t={t} />} />
         <Route
           path="/order-check"
           element={

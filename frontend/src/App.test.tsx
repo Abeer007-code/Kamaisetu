@@ -58,7 +58,7 @@ describe("App routes & design system", () => {
       ["/onboarding", "Vehicle & Shift Setup"],
       ["/dashboard", "Rider Profit Meter"],
       ["/earnings", "Upload Payout Screenshot (OCR)"],
-      ["/expenses", "Expenses & Work Sessions"],
+      ["/expenses", "Log Expense"],
       ["/order-check", "Order Check"],
       ["/leak-detector", "Dead-Mile & Waiting Detector"],
       ["/heatmap", "Net Profit Heatmap"],
