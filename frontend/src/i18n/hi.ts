@@ -20,12 +20,45 @@ export const hi: TranslationKeys = {
   language: {
     toggleLabel: "English",
   },
+  theme: {
+    light: "लाइट",
+    dark: "डार्क",
+  },
   nav: {
     home: "होम",
+    landing: "परिचय",
+    dashboard: "डैशबोर्ड",
+    earnings: "कमाई",
+    expenses: "खर्च",
+    orderCheck: "ऑर्डर चेक",
+    insights: "इनसाइट्स",
+    leakDetector: "लीक डिटेक्टर",
+    heatmap: "मुनाफा मैप",
+    evSimulator: "EV सिमुलेटर",
+    reports: "PDF रिपोर्ट",
+    assistant: "AI सहायक",
+    onboarding: "वाहन सेटअप",
+    profile: "प्रोफ़ाइल",
+    settings: "सेटिंग्स",
     login: "लॉगिन",
     register: "रजिस्टर",
-    profile: "प्रोफ़ाइल",
     logout: "लॉगआउट",
+    moreTools: "सभी टूल्स",
+    closeMenu: "मेनू बंद करें",
+  },
+  common: {
+    loading: "लोड हो रहा है...",
+    emptyTitle: "अभी कोई रिकॉर्ड नहीं है",
+    emptyDesc: "असली बचत का हिसाब देखने के लिए अपनी पहली एंट्री जोड़ें।",
+    errorTitle: "कुछ गड़बड़ हो गई",
+    retry: "फिर से कोशिश करें",
+    demoBadge: "नमूना प्रीव्यू",
+    close: "बंद करें",
+    profitLabel: "मुनाफे में",
+    cautionLabel: "सावधान",
+    lossLabel: "घाटा",
+    neutralLabel: "सामान्य",
+    openTool: "खोलें",
   },
   auth: {
     supabaseMissing:
@@ -64,5 +97,57 @@ export const hi: TranslationKeys = {
     loading: "आपकी प्रोफ़ाइल लोड हो रही है...",
     emailLabel: "साइन-इन ईमेल",
     userIdLabel: "राइडर आईडी",
+  },
+  screens: {
+    landing: {
+      title: "कुल कमाई बनाम असली बचत",
+      subtitle: "देखें डिलीवरी ऐप क्या दिखाते हैं और पेट्रोल, मेंटेनेंस व इंतज़ार के बाद असल में कितना बचता है।",
+      ctaDashboard: "डैशबोर्ड खोलें",
+      ctaOrderCheck: "ऑर्डर चेक करें",
+    },
+    onboarding: {
+      title: "वाहन और शिफ्ट सेटअप",
+      subtitle: "बाइक या EV का माइलेज, पेट्रोल/बिजली दर, मेंटेनेंस और दैनिक लक्ष्य सेट करें।",
+    },
+    dashboard: {
+      title: "राइडर प्रॉफ़िट मीटर",
+      subtitle: "ईंधन, मेंटेनेंस, डेटा और खाली समय के बाद आपकी असली शुद्ध कमाई।",
+    },
+    earnings: {
+      title: "मल्टी-ऐप कमाई",
+      subtitle: "पेआउट स्क्रीनशॉट (OCR) अपलोड करें या ज़ोमैटो, स्विगी, ब्लिंकिट, ज़ेप्टो, रैपिडो कमाई जोड़ें।",
+    },
+    expenses: {
+      title: "खर्च और वर्क सेशन",
+      subtitle: "पेट्रोल, EV चार्जिंग, मेंटेनेंस, मोबाइल डेटा और ऑनलाइन घंटे ट्रैक करें।",
+    },
+    orderCheck: {
+      title: "ऑर्डर चेक",
+      subtitle: "राइड शुरू करने से पहले 3 सेकंड में जानें ऑर्डर मुनाफे का है या नहीं।",
+    },
+    leakDetector: {
+      title: "डेड-माइल और वेटिंग डिटेक्टर",
+      subtitle: "रेस्टोरेंट इंतज़ार, डार्क-स्टोर देरी और खाली वापसी में बर्बाद ईंधन पहचानें।",
+    },
+    heatmap: {
+      title: "नेट प्रॉफ़िट हीटमैप",
+      subtitle: "इंदौर के ज़ोन और समय के हिसाब से प्रति घंटा शुद्ध मुनाफे की तुलना करें।",
+    },
+    evSimulator: {
+      title: "पेट्रोल बनाम EV सिमुलेटर",
+      subtitle: "अपनी पेट्रोल बाइक की तुलना खरीदे या किराए के EV से करें।",
+    },
+    reports: {
+      title: "मासिक PDF रिपोर्ट",
+      subtitle: "अंग्रेज़ी और हिन्दी में साफ मासिक वित्तीय सारांश डाउनलोड करें।",
+    },
+    assistant: {
+      title: "कमाईसेतु AI सहायक",
+      subtitle: "हिन्दी, अंग्रेज़ी या हिंग्लिश में अपनी कमाई, पेट्रोल खर्च और बेस्ट शिफ्ट पूछें।",
+    },
+    settings: {
+      title: "ऐप सेटिंग्स",
+      subtitle: "थीम, भाषा, प्राइवेसी और डेटा विकल्प प्रबंधित करें।",
+    },
   },
 };

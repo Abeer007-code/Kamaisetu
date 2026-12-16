@@ -4,8 +4,8 @@
 |---|--------|--------|------|
 | 1 | Rules and project setup | passed | 2026-12-16 |
 | 2 | Database, login and privacy | passed | 2026-12-16 |
-| 3 | Design system and app shell | in progress | 2026-12-16 |
-| 4 | Onboarding and calculation engine | not started | - |
+| 3 | Design system and app shell | passed | 2026-12-16 |
+| 4 | Onboarding and calculation engine | in progress | 2026-12-16 |
 | 5 | Earnings and screenshot OCR | not started | - |
 | 6 | Expenses, dashboard and daily card | not started | - |
 | 7 | Order Profitability Advisor (hero feature) | not started | - |
@@ -18,16 +18,16 @@
 | 14 | Testing, security, deployment and final audit | not started | - |
 
 ## Current step
-Prompt 3: Design system and app shell — building "The Rider's Meter" design system, reusable components, mobile bottom bar + desktop sidebar, and all app routes.
+Prompt 4: Onboarding and calculation engine — building the single-source-of-truth backend calculation engine (integer paise), fuel price provider interface, unit tests, and onboarding/settings UI.
 
-## What changed (Prompt 2)
-- Created ordered Supabase SQL migrations in `/supabase/migrations`: `0001_initial_schema.sql` (12 tables, FK/PK, indexes, check constraints, auto-profile trigger), `0002_rls_policies.sql` (strict `auth.uid()` RLS + aggregate-only zone stats), and `0003_seed_platforms.sql` (Zomato, Swiggy, Blinkit, Zepto, Rapido, Independent).
-- Added FastAPI JWT verification (`backend/app/core/security.py`), user-isolated repository (`backend/app/services/repository.py`), and `/api/me`, `/api/profile`, `/api/platforms`, `/api/earnings` endpoints (`backend/app/api/routes_auth_profile.py`).
-- Added frontend Supabase Auth (`AuthContext`, `ProtectedRoute`, Login, Register, Forgot/Reset Password, Profile) with EN/HI translations.
-- Verified with `pytest` (`5 passed`, proving two accounts cannot read/modify/delete each other's records) and `vitest` (`2 passed`) + `vite build`.
+## What changed (Prompt 3)
+- Built "The Rider's Meter" design system in `frontend/src/components/ui/` (`BrandLogo`, `Button`, `Input`, `Select`, `Card`, `LaneDivider`, `MoneyFigure`, `StatusBadge`, `ChartWrapper`, `Drawer`, `ToastProvider`, `Skeleton`, `EmptyState`).
+- Added `ThemeContext` (light/dark), `formatINR` (`en-IN`) and `formatDateIST` (`DD/MM/YYYY`, `Asia/Kolkata`), and `MotionConfig reducedMotion="user"`.
+- Built responsive `AppShell` with desktop navy sidebar (`#14213D`), mobile top header, fixed mobile 5-tab bottom bar (Home, Earnings, raised Order Check, Insights, Profile), and mobile slide-over drawer so all 14+ routes are reachable at 360px and desktop.
+- Verified with `vitest` (`3 passed`) and `tsc -b && vite build` (0 errors).
 
 ## Next step
-Prompt 3: Design system and app shell.
+Prompt 4: Onboarding and calculation engine.
 
 ## Open bugs
 None.

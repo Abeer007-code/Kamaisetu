@@ -18,12 +18,45 @@ export const en = {
   language: {
     toggleLabel: "हिन्दी",
   },
+  theme: {
+    light: "Light",
+    dark: "Dark",
+  },
   nav: {
     home: "Home",
+    landing: "Overview",
+    dashboard: "Dashboard",
+    earnings: "Earnings",
+    expenses: "Expenses",
+    orderCheck: "Order Check",
+    insights: "Insights",
+    leakDetector: "Leak Detector",
+    heatmap: "Profit Heatmap",
+    evSimulator: "EV Simulator",
+    reports: "PDF Reports",
+    assistant: "AI Assistant",
+    onboarding: "Vehicle Setup",
+    profile: "Profile",
+    settings: "Settings",
     login: "Login",
     register: "Register",
-    profile: "Profile",
     logout: "Logout",
+    moreTools: "More Tools",
+    closeMenu: "Close Menu",
+  },
+  common: {
+    loading: "Loading...",
+    emptyTitle: "Nothing recorded yet",
+    emptyDesc: "Add your first entry to see your real take-home calculation.",
+    errorTitle: "Something went wrong",
+    retry: "Retry",
+    demoBadge: "Sample Preview",
+    close: "Close",
+    profitLabel: "Profitable",
+    cautionLabel: "Caution",
+    lossLabel: "Loss",
+    neutralLabel: "Neutral",
+    openTool: "Open",
   },
   auth: {
     supabaseMissing:
@@ -62,6 +95,58 @@ export const en = {
     loading: "Loading your profile...",
     emailLabel: "Signed-in Email",
     userIdLabel: "Rider ID",
+  },
+  screens: {
+    landing: {
+      title: "Gross Payout vs. Real Take-Home",
+      subtitle: "See what delivery apps show on one side of the bridge, and what actually stays in your pocket on the other.",
+      ctaDashboard: "Open Dashboard",
+      ctaOrderCheck: "Try Order Check",
+    },
+    onboarding: {
+      title: "Vehicle & Shift Setup",
+      subtitle: "Configure your bike or EV mileage, fuel/charging price, maintenance, and daily targets.",
+    },
+    dashboard: {
+      title: "Rider Profit Meter",
+      subtitle: "Your real take-home profit after fuel, maintenance, data, and idle time.",
+    },
+    earnings: {
+      title: "Multi-App Earnings",
+      subtitle: "Upload payout screenshots (OCR) or log Zomato, Swiggy, Blinkit, Zepto, Rapido payouts.",
+    },
+    expenses: {
+      title: "Expenses & Work Sessions",
+      subtitle: "Track fuel, EV charging, maintenance, mobile data, and online hours.",
+    },
+    orderCheck: {
+      title: "Order Check",
+      subtitle: "Check if an order is profitable in 3 seconds before you ride.",
+    },
+    leakDetector: {
+      title: "Dead-Mile & Waiting Detector",
+      subtitle: "Spot unpaid restaurant waiting, dark-store delays, and empty return fuel burn.",
+    },
+    heatmap: {
+      title: "Net Profit Heatmap",
+      subtitle: "Compare net hourly profit across Indore zones and time slots.",
+    },
+    evSimulator: {
+      title: "Petrol vs. EV Simulator",
+      subtitle: "Compare your petrol bike against owned or rented EVs with break-even math.",
+    },
+    reports: {
+      title: "Monthly PDF Reports",
+      subtitle: "Generate clean, self-reported monthly financial summaries in English & Hindi.",
+    },
+    assistant: {
+      title: "KamaiSetu AI Assistant",
+      subtitle: "Ask about your earnings, petrol spend, and best shifts in Hindi, English, or Hinglish.",
+    },
+    settings: {
+      title: "App Settings",
+      subtitle: "Manage theme, language, privacy, and data preferences.",
+    },
   },
 };
 
