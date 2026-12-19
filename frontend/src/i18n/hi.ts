@@ -442,4 +442,14 @@ export const hi: TranslationKeys = {
     monthlyNo: "नहीं, पुरानी रखें",
     litresLabel: "पेट्रोल लीटर (वैकल्पिक, किमी अनुमान के लिए)",
   },
+  transparency: {
+    howCalculated: "यह कैसे निकला?",
+    sourceLabel: "डेटा स्रोत",
+    whereMoneyGoes: "मेरा पैसा कहाँ जाता है?",
+    per100Summary: "हर ₹100 कमाई में से ₹{x} खर्च में जाता है",
+    periodCompare: "पिछली अवधि से तुलना",
+    weeklySummaryTitle: "साप्ताहिक सारांश (पिछले 7 दिन)",
+    downloadCsv: "CSV डाउनलोड करें",
+    shareFamilyImage: "परिवार के लिए सारांश इमेज डाउनलोड करें",
+  },
 };

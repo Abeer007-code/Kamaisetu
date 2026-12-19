@@ -443,6 +443,13 @@ export interface SessionRecord {
   is_demo?: boolean;
 }
 
+export interface ExplanationItem {
+  title: string;
+  formula: string;
+  source_label: string;
+  is_estimate: boolean;
+}
+
 export interface DashboardResponse {
   period: "daily" | "weekly" | "monthly";
   start_date: string;
@@ -473,6 +480,22 @@ export interface DashboardResponse {
     whatsapp_status: { sent: boolean; configured: boolean; detail: string };
   };
   has_demo_data: boolean;
+  explanations?: Record<string, ExplanationItem>;
+  cost_breakdown?: {
+    per_100_rupees: number;
+    fuel_paise: number;
+    maintenance_paise: number;
+    data_paise: number;
+    other_paise: number;
+  };
+  period_comparison?: {
+    prev_start_date: string;
+    prev_end_date: string;
+    fuel_diff_paise: number;
+    profit_diff_paise: number;
+    profit_diff_rupees: number;
+    fuel_comparison_text: string;
+  };
 }
 
 export function fetchExpenses(token: string): Promise<{ records: ExpenseRecord[] }> {
@@ -727,6 +750,33 @@ export async function downloadReportPdf(token: string, month: string): Promise<B
     throw new Error(friendly);
   }
   setGlobalConnectionError(null);
+  if (!res.ok) throw new Error(toFriendlyError("", res.status));
+  return await res.blob();
+}
+
+export interface WeeklySummaryReport {
+  rider_name: string;
+  start_date: string;
+  end_date: string;
+  disclaimer: string;
+  summary: ProfitSummary;
+  online_minutes: number;
+}
+
+export function fetchWeeklySummary(token: string): Promise<WeeklySummaryReport> {
+  return apiRequest("/api/reports/weekly", {}, token);
+}
+
+export async function downloadReportCsv(token: string, month: string): Promise<Blob> {
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    setGlobalConnectionError(configError || FRIENDLY_CONFIG_ERROR);
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
+  const res = await fetchWithRetry(
+    `${baseUrl}/api/reports/csv?month=${encodeURIComponent(month)}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
   if (!res.ok) throw new Error(toFriendlyError("", res.status));
   return await res.blob();
 }

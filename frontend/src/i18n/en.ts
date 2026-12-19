@@ -440,6 +440,16 @@ export const en = {
     monthlyNo: "No, Keep Current",
     litresLabel: "Petrol Litres (optional, estimates km)",
   },
+  transparency: {
+    howCalculated: "How was this calculated?",
+    sourceLabel: "Data Source",
+    whereMoneyGoes: "Where does my money go?",
+    per100Summary: "Out of every ₹100 earned, ₹{x} goes to kharcha",
+    periodCompare: "Compared to Previous Period",
+    weeklySummaryTitle: "Weekly Summary (Last 7 Days)",
+    downloadCsv: "Download CSV",
+    shareFamilyImage: "Download Family Summary Image",
+  },
 };
 
 export type TranslationKeys = typeof en;

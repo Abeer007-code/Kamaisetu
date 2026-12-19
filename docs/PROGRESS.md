@@ -61,15 +61,21 @@ COMPLETE
 | 15 | Stability and clear errors | passed | 2026-12-19 |
 | 16 | Simple rider experience | passed | 2026-12-19 |
 | 17 | Shift button, odometer photo and monthly auto-update | passed | 2026-12-19 |
-| 18 | Financial transparency | in progress | 2026-12-19 |
-| 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | not started | - |
+| 18 | Financial transparency | passed | 2026-12-19 |
+| 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | in progress | 2026-12-19 |
 | 20 | Smart work decisions | not started | - |
 | 21 | AI-powered assistance | not started | - |
 | 22 | Trust and adoption | not started | - |
 | 23 | Launch readiness | not started | - |
 
 ### Phase 2 Current Step
-Prompt 18: Financial transparency — adding "How was this calculated?" explanation sheets with visible source labels (`measured`, `from screenshot (OCR)`, `typed by you`, `estimated`, `edited`), "₹100 mein se ₹X kharcha" cost breakdown + WoW/MoM comparison on Dashboard, weekly summary, CSV export, and shareable family-safe summary image.
+Prompt 19: Digital accessibility — building voice-first commands with mic consent (never storing audio) & "Listen" button, 8-language framework (EN, HI, MR, GU, TA, TE, KN, BN) with `docs/TRANSLATION_STATUS.md`, 4-card SVG visual walkthrough (Skip/Replay), text size & high-contrast sunlight mode, and tests.
+
+### What Changed (Prompt 18)
+- Added `explanations` (formula + visible source labels: `measured`, `from screenshot (OCR)`, `typed by you`, `estimated`, `edited`), `cost_breakdown` (`"₹100 mein se ₹X kharcha"`), and `period_comparison` (WoW/MoM fuel/profit delta) to `/api/dashboard` (`backend/app/api/routes_dashboard.py`).
+- Added `GET /api/reports/weekly` and `GET /api/reports/csv` (`backend/app/api/routes_reports.py`) matching dashboard totals and carrying the exact disclaimer.
+- Updated `DashboardPage.tsx` with tap-to-explain `"How was this calculated?"` sheet and `"Where does my money go?"` card; updated `ReportsPage.tsx` with Weekly Summary card, CSV download, and Family-Safe PNG Summary generator (no platform/personal IDs).
+- Verified with `pytest` (`38 passed`, including `test_transparency.py`), `vitest` (`10 passed`), and `vite build`.
 
 ### What Changed (Prompt 17)
 - Added IST shift tracking (`shift_ist_date`, midnight-crossing attribution to start IST day), `validate_odometer_pair`, and 4-level `resolve_daily_distance` (`measured` > `from_fuel` > `estimated`) in `backend/app/core/calc_engine.py`.

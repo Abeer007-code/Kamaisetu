@@ -278,6 +278,97 @@ def get_dashboard(
         r.get("is_demo") for r in expenses
     )
 
+    # Previous period for WoW / MoM comparison
+    span = (today - start_d).days + 1
+    prev_end = start_d - timedelta(days=1)
+    prev_start = prev_end - timedelta(days=span - 1)
+    prev_agg = _aggregate_for_dates(
+        earnings=earnings,
+        expenses=expenses,
+        sessions=sessions,
+        vehicle_cfg=vehicle_cfg,
+        start_date=prev_start.isoformat(),
+        end_date=prev_end.isoformat(),
+    )
+
+    s_now = agg["summary"]
+    s_prev = prev_agg["summary"]
+    fuel_diff_rupees = round((s_now["energy_paise"] - s_prev["energy_paise"]) / 100)
+    profit_diff_rupees = round((s_now["operating_profit_paise"] - s_prev["operating_profit_paise"]) / 100)
+
+    if fuel_diff_rupees > 0:
+        fuel_cmp_text = f"Petrol/charging par ₹{fuel_diff_rupees} zyada gaya / ₹{fuel_diff_rupees} more spent on fuel vs previous period."
+    elif fuel_diff_rupees < 0:
+        fuel_cmp_text = f"Petrol/charging par ₹{abs(fuel_diff_rupees)} bacha / ₹{abs(fuel_diff_rupees)} less spent on fuel vs previous period."
+    else:
+        fuel_cmp_text = "Fuel/charging spend is the same as the previous period."
+
+    # Source labels for transparency
+    e_in = [r for r in earnings if start_d.isoformat() <= r["record_date"] <= today.isoformat()]
+    sources_used = {r.get("source", "manual") for r in e_in}
+    gross_source_label = (
+        "edited"
+        if "edited" in sources_used
+        else "from screenshot (OCR)"
+        if "ocr" in sources_used
+        else "typed by you"
+    )
+    s_in = [s for s in sessions if start_d.isoformat() <= s["session_date"] <= today.isoformat()]
+    has_measured_session = any(s.get("distance_source") == "measured" for s in s_in)
+
+    explanations = {
+        "gross": {
+            "title": "App Payout (Gross)",
+            "formula": f"Sum of {len(e_in)} payout entries = ₹{round(s_now['gross_paise']/100):,}",
+            "source_label": gross_source_label,
+            "is_estimate": False,
+        },
+        "expenses": {
+            "title": "Total Kharcha (Expenses)",
+            "formula": (
+                f"Fuel/EV (₹{round(s_now['energy_paise']/100):,}) + "
+                f"Gaadi repair (₹{round(s_now['maintenance_paise']/100):,}) + "
+                f"Phone (₹{round(s_now['data_paise']/100):,}) + "
+                f"Other (₹{round(s_now['other_expenses_paise']/100):,}) = ₹{round(s_now['total_expenses_paise']/100):,}"
+            ),
+            "source_label": "typed by you" if s_now["energy_source"] == "actual" else "estimated",
+            "is_estimate": s_now["energy_source"] != "actual",
+        },
+        "profit": {
+            "title": "Asli Kamai (Real Operating Profit)",
+            "formula": f"₹{round(s_now['gross_paise']/100):,} (Payout) − ₹{round(s_now['total_expenses_paise']/100):,} (Kharcha) = ₹{round(s_now['operating_profit_paise']/100):,}",
+            "source_label": "estimated" if s_now["energy_source"] != "actual" else "measured",
+            "is_estimate": s_now["energy_source"] != "actual",
+        },
+        "net_hourly": {
+            "title": "Per Hour Kamai",
+            "formula": (
+                f"₹{round(s_now['operating_profit_paise']/100):,} ÷ {round(agg['online_minutes']/60, 1)} hrs = ₹{round(s_now['net_hourly_paise']/100)}/hr"
+                if s_now["net_hourly_paise"] is not None and agg["online_minutes"] > 0
+                else "Online hours are 0, so hourly rate is not calculated."
+            ),
+            "source_label": "measured" if has_measured_session else "estimated",
+            "is_estimate": not has_measured_session,
+        },
+        "idle_time": {
+            "title": "Free / Waiting Time",
+            "formula": (
+                f"{round(agg['online_minutes']/60, 1)}h online − {round(agg['active_minutes']/60, 1)}h active = "
+                f"{round(agg['idle_minutes']/60, 1)}h idle (opportunity cost ₹{round(s_now['waiting_opportunity_cost_paise']/100):,}, NOT cash spent)"
+            ),
+            "source_label": "measured" if s_in else "estimated",
+            "is_estimate": not bool(s_in),
+        },
+    }
+
+    cost_breakdown = {
+        "per_100_rupees": round(s_now["expense_pct"]),
+        "fuel_paise": s_now["energy_paise"],
+        "maintenance_paise": s_now["maintenance_paise"],
+        "data_paise": s_now["data_paise"],
+        "other_paise": s_now["other_expenses_paise"],
+    }
+
     return {
         "period": period,
         "start_date": start_d.isoformat(),
@@ -286,6 +377,16 @@ def get_dashboard(
         "chart_series": chart_series,
         "daily_card": daily_card,
         "has_demo_data": has_demo,
+        "explanations": explanations,
+        "cost_breakdown": cost_breakdown,
+        "period_comparison": {
+            "prev_start_date": prev_start.isoformat(),
+            "prev_end_date": prev_end.isoformat(),
+            "fuel_diff_paise": s_now["energy_paise"] - s_prev["energy_paise"],
+            "profit_diff_paise": s_now["operating_profit_paise"] - s_prev["operating_profit_paise"],
+            "profit_diff_rupees": profit_diff_rupees,
+            "fuel_comparison_text": fuel_cmp_text,
+        },
     }
 
 

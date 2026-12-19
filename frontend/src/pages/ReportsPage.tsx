@@ -1,4 +1,4 @@
-import { Download, FileText } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   Button,
@@ -14,11 +14,14 @@ import {
 import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import {
+  downloadReportCsv,
   downloadReportPdf,
   fetchReportHistory,
   fetchReportPreview,
+  fetchWeeklySummary,
   type MonthlyReportHistoryItem,
   type MonthlyReportPreview,
+  type WeeklySummaryReport,
 } from "../lib/api";
 import { formatDateIST, formatINR } from "../lib/format";
 
@@ -30,6 +33,7 @@ export function ReportsPage({ t }: { t: TranslationKeys }) {
 
   const [month, setMonth] = useState(CURRENT_MONTH);
   const [preview, setPreview] = useState<MonthlyReportPreview | null>(null);
+  const [weekly, setWeekly] = useState<WeeklySummaryReport | null>(null);
   const [history, setHistory] = useState<MonthlyReportHistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -38,12 +42,14 @@ export function ReportsPage({ t }: { t: TranslationKeys }) {
     if (!accessToken) return;
     setLoading(true);
     try {
-      const [pRes, hRes] = await Promise.all([
+      const [pRes, hRes, wRes] = await Promise.all([
         fetchReportPreview(accessToken, month),
         fetchReportHistory(accessToken),
+        fetchWeeklySummary(accessToken),
       ]);
       setPreview(pRes);
       setHistory(hRes.reports);
+      setWeekly(wRes);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Failed to load report preview", "error");
     } finally {
@@ -77,6 +83,63 @@ export function ReportsPage({ t }: { t: TranslationKeys }) {
     }
   };
 
+  const handleCsvDownload = async () => {
+    if (!accessToken) return;
+    try {
+      const blob = await downloadReportCsv(accessToken, month);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `KamaiSetu_Report_${month}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "CSV download failed", "error");
+    }
+  };
+
+  const handleFamilySummaryImage = () => {
+    if (!preview) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 420;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.fillStyle = "#14213D";
+    ctx.fillRect(0, 0, 720, 420);
+    ctx.fillStyle = "#20C997";
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText("KamaiSetu · Family Take-Home Summary", 36, 56);
+
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = "18px sans-serif";
+    ctx.fillText(`Period: ${preview.report_month} (No app/personal IDs shown)`, 36, 94);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(`Total Payout: ${formatINR(preview.summary.gross_paise)}`, 36, 160);
+    ctx.fillStyle = "#F4A261";
+    ctx.fillText(`Total Expenses: ${formatINR(preview.summary.total_expenses_paise)}`, 36, 205);
+    ctx.fillStyle = "#20C997";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText(`Real Take-Home: ${formatINR(preview.summary.operating_profit_paise)}`, 36, 268);
+
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "12px sans-serif";
+    ctx.fillText("Self-reported summary generated via KamaiSetu.", 36, 376);
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `KamaiSetu_Family_Summary_${preview.report_month}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  };
+
   return (
     <div className="space-y-6">
       <Card size="standard">
@@ -106,6 +169,24 @@ export function ReportsPage({ t }: { t: TranslationKeys }) {
             >
               {downloading ? t.reportsPage.downloading : t.reportsPage.downloadBtn}
             </Button>
+            {accessToken && (
+              <>
+                <Button
+                  variant="secondary"
+                  icon={<FileSpreadsheet className="h-4 w-4" />}
+                  onClick={() => void handleCsvDownload()}
+                >
+                  {t.transparency.downloadCsv}
+                </Button>
+                <Button
+                  variant="secondary"
+                  icon={<Share2 className="h-4 w-4" />}
+                  onClick={handleFamilySummaryImage}
+                >
+                  {t.transparency.shareFamilyImage}
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </Card>
@@ -166,6 +247,39 @@ export function ReportsPage({ t }: { t: TranslationKeys }) {
           </p>
         </Card>
       ) : null}
+
+      {weekly && (
+        <Card size="standard">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold">
+              {t.transparency.weeklySummaryTitle}
+            </h2>
+            <span className="text-xs text-slate-500">
+              {weekly.start_date} → {weekly.end_date}
+            </span>
+          </div>
+          <LaneDivider />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <MoneyFigure paise={weekly.summary.gross_paise} tone="default" size="md" label={t.dashboardPage.gross} />
+            <MoneyFigure paise={weekly.summary.total_expenses_paise} tone="caution" size="md" label={t.dashboardPage.expenses} />
+            <MoneyFigure
+              paise={weekly.summary.operating_profit_paise}
+              tone={weekly.summary.operating_profit_paise >= 0 ? "profit" : "loss"}
+              size="md"
+              label={t.dashboardPage.profit}
+            />
+            <div>
+              <div className="text-xs font-semibold uppercase text-slate-500">
+                {t.reportsPage.hoursWorked}
+              </div>
+              <div className="font-display text-2xl font-bold">
+                {(weekly.online_minutes / 60).toFixed(1)}h
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-xs text-slate-500">{weekly.disclaimer}</p>
+        </Card>
+      )}
 
       <Card size="standard">
         <h2 className="font-display flex items-center gap-2 text-lg font-bold">

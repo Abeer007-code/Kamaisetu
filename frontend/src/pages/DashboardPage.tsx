@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Database, RefreshCw, Scissors, Trash2 } from "lucide-react";
+import { Database, HelpCircle, RefreshCw, Scissors, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bar,
@@ -43,6 +43,7 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
   const [error, setError] = useState<string | null>(null);
   const [tornOff, setTornOff] = useState(true);
   const [busyDemo, setBusyDemo] = useState(false);
+  const [explainKey, setExplainKey] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!accessToken) {
@@ -202,12 +203,24 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
               <div className="rounded-xl bg-white/10 p-4">
                 <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-wide text-slate-300">
                   <span>{t.dashboardPage.gross}</span>
-                  <WhatIsThis
-                    term={t.simpleOnboarding.helpTerms.grossTerm}
-                    plainExplanation={t.simpleOnboarding.helpTerms.grossDesc}
-                    exactTerm={t.simpleOnboarding.helpTerms.grossExact}
-                    buttonLabel="?"
-                  />
+                  <div className="flex items-center gap-1">
+                    {data.explanations?.gross && (
+                      <button
+                        type="button"
+                        onClick={() => setExplainKey("gross")}
+                        className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-white/25"
+                      >
+                        <HelpCircle className="h-3 w-3" />
+                        <span>{t.transparency.howCalculated}</span>
+                      </button>
+                    )}
+                    <WhatIsThis
+                      term={t.simpleOnboarding.helpTerms.grossTerm}
+                      plainExplanation={t.simpleOnboarding.helpTerms.grossDesc}
+                      exactTerm={t.simpleOnboarding.helpTerms.grossExact}
+                      buttonLabel="?"
+                    />
+                  </div>
                 </div>
                 <MoneyFigure paise={data.summary.gross_paise} tone="inverse" size="lg" />
               </div>
@@ -220,8 +233,20 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
                   transition={{ duration: 0.28 }}
                   className="rounded-xl border border-dashed border-[#F4A261]/60 bg-[#F4A261]/15 p-4"
                 >
-                  <div className="text-xs uppercase tracking-wide text-[#F4A261]">
-                    - {t.dashboardPage.expenses} ({data.summary.expense_pct}%)
+                  <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-wide text-[#F4A261]">
+                    <span>
+                      - {t.dashboardPage.expenses} ({data.summary.expense_pct}%)
+                    </span>
+                    {data.explanations?.expenses && (
+                      <button
+                        type="button"
+                        onClick={() => setExplainKey("expenses")}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#F4A261]/25 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#F4A261]/40"
+                      >
+                        <HelpCircle className="h-3 w-3" />
+                        <span>?</span>
+                      </button>
+                    )}
                   </div>
                   <MoneyFigure
                     paise={data.summary.total_expenses_paise}
@@ -238,8 +263,18 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
                 transition={{ duration: 0.25 }}
                 className="rounded-xl bg-[#20C997]/20 p-4 ring-1 ring-[#20C997]/40"
               >
-                <div className="text-xs uppercase tracking-wide text-[#20C997]">
-                  = {t.dashboardPage.profit}
+                <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-wide text-[#20C997]">
+                  <span>= {t.dashboardPage.profit}</span>
+                  {data.explanations?.profit && (
+                    <button
+                      type="button"
+                      onClick={() => setExplainKey("profit")}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#20C997]/30 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#20C997]/50"
+                    >
+                      <HelpCircle className="h-3 w-3" />
+                      <span>?</span>
+                    </button>
+                  )}
                 </div>
                 <MoneyFigure
                   paise={data.summary.operating_profit_paise}
@@ -281,6 +316,58 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
           </div>
 
           <p className="text-xs text-slate-500">{t.dashboardPage.estimateNote}</p>
+
+          {/* Where Does My Money Go? + WoW/MoM Comparison */}
+          {data.cost_breakdown && (
+            <Card size="standard">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold">
+                  {t.transparency.whereMoneyGoes}
+                </h2>
+                <StatusBadge
+                  status="caution"
+                  label={t.transparency.per100Summary.replace(
+                    "{x}",
+                    String(data.cost_breakdown.per_100_rupees)
+                  )}
+                />
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl bg-[#F4F6F8] p-3 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500">{t.expensesPage.fuel}</div>
+                  <div className="font-display text-lg font-bold">
+                    {formatINR(data.cost_breakdown.fuel_paise)}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#F4F6F8] p-3 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500">{t.expensesPage.maintenance}</div>
+                  <div className="font-display text-lg font-bold">
+                    {formatINR(data.cost_breakdown.maintenance_paise)}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#F4F6F8] p-3 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500">{t.expensesPage.data}</div>
+                  <div className="font-display text-lg font-bold">
+                    {formatINR(data.cost_breakdown.data_paise)}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#F4F6F8] p-3 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500">{t.expensesPage.other}</div>
+                  <div className="font-display text-lg font-bold">
+                    {formatINR(data.cost_breakdown.other_paise)}
+                  </div>
+                </div>
+              </div>
+
+              {data.period_comparison && (
+                <div className="mt-4 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                  <span className="uppercase text-slate-400">{t.transparency.periodCompare}: </span>
+                  {data.period_comparison.fuel_comparison_text}
+                </div>
+              )}
+            </Card>
+          )}
 
           {/* Recharts View */}
           <ChartWrapper
@@ -358,6 +445,47 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
               {data.daily_card.whatsapp_status.detail}
             </p>
           </Card>
+
+          {/* "How was this calculated?" Explanation Sheet */}
+          {explainKey && data.explanations?.[explainKey] && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              role="dialog"
+              aria-modal="true"
+              onClick={() => setExplainKey(null)}
+            >
+              <div
+                className="w-full max-w-md rounded-2xl bg-white p-5 text-[#14213D] shadow-2xl dark:bg-slate-900 dark:text-white"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-lg font-bold">
+                    {t.transparency.howCalculated}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setExplainKey(null)}
+                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="mt-3 space-y-2 text-sm">
+                  <div className="font-bold">{data.explanations[explainKey].title}</div>
+                  <div className="rounded-xl bg-[#F4F6F8] p-3 font-medium dark:bg-slate-800">
+                    {data.explanations[explainKey].formula}
+                  </div>
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <span className="text-slate-500">{t.transparency.sourceLabel}:</span>
+                    <StatusBadge
+                      status={data.explanations[explainKey].is_estimate ? "caution" : "profit"}
+                      label={data.explanations[explainKey].source_label}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       ) : null}
     </div>
