@@ -53,15 +53,37 @@ function RouteFallback() {
   );
 }
 
+function detectDefaultLang(): Lang {
+  try {
+    const saved = localStorage.getItem("kamaisetu_lang");
+    if (saved === "hi" || saved === "en") return saved;
+    if (typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("hi")) {
+      return "hi";
+    }
+  } catch {
+    // ignore
+  }
+  return "en";
+}
+
 export function AppContent() {
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>(detectDefaultLang);
   const t = lang === "en" ? en : hi;
+
+  const handleSetLang = (next: Lang) => {
+    setLang(next);
+    try {
+      localStorage.setItem("kamaisetu_lang", next);
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <AppShell
       t={t}
       lang={lang}
-      onToggleLang={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
+      onToggleLang={() => handleSetLang(lang === "en" ? "hi" : "en")}
     >
       <Suspense fallback={<RouteFallback />}>
         <Routes>
@@ -72,7 +94,7 @@ export function AppContent() {
           <Route path="/reset-password" element={<ResetPasswordPage t={t} />} />
           <Route
             path="/onboarding"
-            element={<OnboardingPage t={t} lang={lang} onLangChange={setLang} />}
+            element={<OnboardingPage t={t} lang={lang} onLangChange={handleSetLang} />}
           />
           <Route path="/dashboard" element={<DashboardPage t={t} />} />
           <Route path="/earnings" element={<EarningsPage t={t} />} />

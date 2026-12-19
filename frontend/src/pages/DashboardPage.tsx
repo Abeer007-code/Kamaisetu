@@ -19,6 +19,7 @@ import {
   MoneyFigure,
   Skeleton,
   StatusBadge,
+  WhatIsThis,
   useToast,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
@@ -196,8 +197,14 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
 
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="rounded-xl bg-white/10 p-4">
-                <div className="text-xs uppercase tracking-wide text-slate-300">
-                  {t.dashboardPage.gross}
+                <div className="flex items-center justify-between gap-2 text-xs uppercase tracking-wide text-slate-300">
+                  <span>{t.dashboardPage.gross}</span>
+                  <WhatIsThis
+                    term={t.simpleOnboarding.helpTerms.grossTerm}
+                    plainExplanation={t.simpleOnboarding.helpTerms.grossDesc}
+                    exactTerm={t.simpleOnboarding.helpTerms.grossExact}
+                    buttonLabel="?"
+                  />
                 </div>
                 <MoneyFigure paise={data.summary.gross_paise} tone="inverse" size="lg" />
               </div>

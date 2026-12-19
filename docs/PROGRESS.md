@@ -59,8 +59,8 @@ COMPLETE
 | # | Prompt | Status | Date |
 |---|--------|--------|------|
 | 15 | Stability and clear errors | passed | 2026-12-19 |
-| 16 | Simple rider experience | in progress | 2026-12-19 |
-| 17 | Shift button, odometer photo and monthly auto-update | not started | - |
+| 16 | Simple rider experience | passed | 2026-12-19 |
+| 17 | Shift button, odometer photo and monthly auto-update | in progress | 2026-12-19 |
 | 18 | Financial transparency | not started | - |
 | 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | not started | - |
 | 20 | Smart work decisions | not started | - |
@@ -69,7 +69,14 @@ COMPLETE
 | 23 | Launch readiness | not started | - |
 
 ### Phase 2 Current Step
-Prompt 16: Simple rider experience — building one-question-per-screen tap-first onboarding (in under 1 minute) with popular bike picker, "I don't know" skip/estimate options, browser Hindi TTS ("Listen") & speech recognition, and plain everyday Hindi/English wording across the app.
+Prompt 17: Shift button, odometer photo and monthly auto-update — building "Kaam shuru karo / Kaam khatam" shift tracking in IST, day-end earning prompt, digits-only odometer OCR with confirmation, fuel litres + distance cross-check, distance source labels, and monthly auto-update card (with >=7 days guard and settings snapshots).
+
+### What Changed (Prompt 16)
+- Added browser TTS ("Listen") & speech recognition ("Speak") helper (`frontend/src/lib/speech.ts`) and `WhatIsThis` plain-language help sheet (`frontend/src/components/ui/HelpSheet.tsx`).
+- Updated `frontend/src/i18n/en.ts`, `frontend/src/i18n/hi.ts`, and `DashboardPage.tsx` with plain rider-friendly terms (`Asli Kamai`, `Gaadi ka Kharcha`, `App Payout`).
+- Defaulted app language to Hindi when browser language is Hindi (`detectDefaultLang` in `App.tsx`).
+- Redesigned `OnboardingPage.tsx` into a 7-question + summary tap-first wizard with popular bike picker, preset buttons + `+/-` steppers, `"I don't know"` skips/estimates, friendly checks, and daily cost summary.
+- Verified with `pytest` (`33 passed`), `vitest` (`10 passed`, including `OnboardingPage.test.tsx`), and `vite build`.
 
 ### What Changed (Prompt 15)
 - Updated `frontend/src/lib/api.ts`: reads API URL strictly from `VITE_API_BASE_URL`, retries GET requests up to 3 attempts with increasing delays (`400ms`, `800ms`, `1600ms`), and normalizes network/auth/validation/server errors into plain Hindi + English messages.
