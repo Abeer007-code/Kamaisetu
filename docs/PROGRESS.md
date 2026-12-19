@@ -68,11 +68,16 @@ COMPLETE
 | 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | passed | 2026-12-19 |
 | 20 | Smart work decisions | passed | 2026-12-19 |
 | 21 | AI-powered assistance | passed | 2026-12-19 |
-| 22 | Trust and adoption | in progress | 2026-12-19 |
-| 23 | Launch readiness | not started | - |
+| 22 | Trust and adoption | passed | 2026-12-19 |
+| 23 | Launch readiness | in progress | 2026-12-19 |
 
 ### Phase 2 Current Step
-Prompt 22: Trust and adoption — Privacy Centre (`/privacy-centre`), Referral program (`/referrals`) with WhatsApp share & abuse limits, Rider Awareness hub (`/awareness`) with no-PII Gross-vs-Real image generator, Sahayak helper onboarding (`/sahayak`), and printable Hindi+English QR flyer PDF.
+Prompt 23: Launch readiness — auditing all 15 launch-readiness items, adding rate limits on auth/upload/PDF routes, custom 404 & ErrorBoundary, Draft Privacy Policy & Terms pages, opt-in privacy-friendly analytics, optional Sentry error scrubbing, DB backup script, secret scan, and mobile/E2E verification.
+
+### What Changed (Prompt 22)
+- Added `backend/app/api/routes_trust.py` and `repository.py` tables/methods: Privacy Centre preferences (`analytics_opt_in`, `heatmap_opt_in` synced with `zone_consent`, `voice_opt_in`), personal Referral codes/links with 1-per-account + anti-self-referral + rate limits and `REFERRAL_REWARDS_ENABLED=false` default, Sahayak assisted setup (`helper_access_retained: false`), and `GET /api/sahayak/flyer.pdf` with a real `QrCodeWidget` QR code.
+- Added `PrivacyCentrePage.tsx` (`/privacy-centre`), `ReferralsPage.tsx` (`/referrals` with `wa.me` WhatsApp share + Web Share API), `AwarenessPage.tsx` (`/awareness` with voice-readable cards + no-PII Gross-vs-Real PNG generator), `SahayakPage.tsx` (`/sahayak`), and Lock badge (`Private & Locked`) on earnings screens in `AppShell.tsx`.
+- Added `backend/tests/test_trust_adoption.py`. Verified: 46/46 backend pytest passed, 15/15 frontend vitest passed, `vite build` passed.
 
 ### What Changed (Prompt 21)
 - Updated `backend/app/services/assistant_service.py` & `backend/app/api/routes_assistant.py`: added `numbers_used` citation list (`"yeh numbers use hue"`), legal/tax/loan refusal, prompt-injection system guard, 50/day limit + `max_tokens: 220`, `POST /api/assistant/what-if` (using `calc_engine.compute_period_profit`), and `GET /api/assistant/insights` (cached weekly `"3 baatein"`).

@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:support@kamaisetu.in"
+    referral_rewards_enabled: bool = False
+    sentry_dsn: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

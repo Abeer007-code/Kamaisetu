@@ -1,22 +1,27 @@
 import {
   Activity,
+  BookOpen,
   Bot,
   Calculator,
   FileText,
   Fuel,
   Gauge,
+  HandHelping,
   Home,
   IndianRupee,
   Languages,
+  Lock,
   MapPin,
   Menu,
   Moon,
   Receipt,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Sun,
   User,
+  Users,
   Volume2,
   Wallet,
 } from "lucide-react";
@@ -62,6 +67,10 @@ export function AppShell({
     { to: "/heatmap", label: t.nav.heatmap, icon: MapPin },
     { to: "/reports", label: t.nav.reports, icon: FileText },
     { to: "/assistant", label: t.nav.assistant, icon: Bot },
+    { to: "/privacy-centre", label: "Privacy Centre", icon: ShieldCheck },
+    { to: "/referrals", label: "Invite Friends", icon: Users },
+    { to: "/awareness", label: "Asli Kamai Guide", icon: BookOpen },
+    { to: "/sahayak", label: "Sahayak Helper", icon: HandHelping },
     { to: "/onboarding", label: t.nav.onboarding, icon: SlidersHorizontal },
     { to: "/settings", label: t.nav.settings, icon: Settings },
     { to: "/", label: t.nav.landing, icon: Sparkles },
@@ -192,6 +201,17 @@ export function AppShell({
       <div className="md:pl-64">
         <main className="mx-auto max-w-5xl px-3 py-5 pb-24 sm:px-6 md:py-8 md:pb-10">
           <ConnectionBanner retryLabel={t.common.retry} />
+          {["/dashboard", "/earnings", "/expenses", "/reports"].includes(location.pathname) && (
+            <div className="mb-3 flex justify-end">
+              <Link
+                to="/privacy-centre"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#20C997]/40 bg-[#20C997]/10 px-3 py-1 text-xs font-semibold text-[#0F766E] hover:bg-[#20C997]/20 dark:text-[#20C997]"
+              >
+                <Lock className="h-3 w-3" />
+                <span>Private &amp; Locked</span>
+              </Link>
+            </div>
+          )}
           {children}
         </main>
       </div>

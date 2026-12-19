@@ -21,6 +21,10 @@ import { OnboardingPage } from "./pages/OnboardingPage";
 import { OrderCheckPage } from "./pages/OrderCheckPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { PrivacyCentrePage } from "./pages/PrivacyCentrePage";
+import { ReferralsPage } from "./pages/ReferralsPage";
+import { AwarenessPage } from "./pages/AwarenessPage";
+import { SahayakPage } from "./pages/SahayakPage";
 
 // Lazy-load heavier chart & map routes for faster initial load on mobile
 const DashboardPage = lazy(() =>
@@ -103,6 +107,10 @@ export function AppContent() {
           <Route path="/ev-simulator" element={<EvSimulatorPage t={t} />} />
           <Route path="/reports" element={<ReportsPage t={t} />} />
           <Route path="/assistant" element={<AssistantPage t={t} />} />
+          <Route path="/privacy-centre" element={<PrivacyCentrePage t={t} />} />
+          <Route path="/referrals" element={<ReferralsPage t={t} />} />
+          <Route path="/awareness" element={<AwarenessPage t={t} />} />
+          <Route path="/sahayak" element={<SahayakPage t={t} />} />
           <Route
             path="/settings"
             element={

@@ -221,6 +221,28 @@ class LocalRepository:
                     updated_at TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS privacy_preferences (
+                    user_id TEXT PRIMARY KEY,
+                    analytics_opt_in INTEGER NOT NULL DEFAULT 0,
+                    heatmap_opt_in INTEGER NOT NULL DEFAULT 0,
+                    voice_opt_in INTEGER NOT NULL DEFAULT 1,
+                    sahayak_assisted INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS referral_codes (
+                    user_id TEXT PRIMARY KEY,
+                    code TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS referral_redemptions (
+                    new_user_id TEXT PRIMARY KEY,
+                    referrer_user_id TEXT NOT NULL,
+                    code TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS notification_logs (
                     id TEXT PRIMARY KEY,
                     user_id TEXT NOT NULL,
@@ -1231,6 +1253,122 @@ class LocalRepository:
                     }
                 )
         return results
+
+    # --- Privacy Centre & Referrals (Prompt 22) ---
+    def get_privacy_preferences(self, user_id: str) -> dict[str, Any]:
+        heatmap_opt_in = self.get_zone_consent(user_id)
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM privacy_preferences WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        if not row:
+            return {
+                "analytics_opt_in": False,
+                "heatmap_opt_in": heatmap_opt_in,
+                "voice_opt_in": True,
+                "sahayak_assisted": False,
+            }
+        return {
+            "analytics_opt_in": bool(row["analytics_opt_in"]),
+            "heatmap_opt_in": heatmap_opt_in,
+            "voice_opt_in": bool(row["voice_opt_in"]),
+            "sahayak_assisted": bool(row["sahayak_assisted"]),
+        }
+
+    def update_privacy_preferences(
+        self,
+        user_id: str,
+        *,
+        analytics_opt_in: bool | None = None,
+        heatmap_opt_in: bool | None = None,
+        voice_opt_in: bool | None = None,
+        sahayak_assisted: bool | None = None,
+    ) -> dict[str, Any]:
+        current = self.get_privacy_preferences(user_id)
+        a_opt = current["analytics_opt_in"] if analytics_opt_in is None else bool(analytics_opt_in)
+        h_opt = current["heatmap_opt_in"] if heatmap_opt_in is None else bool(heatmap_opt_in)
+        v_opt = current["voice_opt_in"] if voice_opt_in is None else bool(voice_opt_in)
+        s_opt = current["sahayak_assisted"] if sahayak_assisted is None else bool(sahayak_assisted)
+        now = datetime.now(timezone.utc).isoformat()
+        self.set_zone_consent(user_id, h_opt)
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO privacy_preferences (user_id, analytics_opt_in, heatmap_opt_in, voice_opt_in, sahayak_assisted, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    analytics_opt_in = excluded.analytics_opt_in,
+                    heatmap_opt_in = excluded.heatmap_opt_in,
+                    voice_opt_in = excluded.voice_opt_in,
+                    sahayak_assisted = excluded.sahayak_assisted,
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, int(a_opt), int(h_opt), int(v_opt), int(s_opt), now),
+            )
+        return self.get_privacy_preferences(user_id)
+
+    def get_or_create_referral_code(self, user_id: str) -> str:
+        import hashlib
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT code FROM referral_codes WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+            if row:
+                return str(row["code"])
+            digest = hashlib.sha256(user_id.encode("utf-8")).hexdigest()[:6].upper()
+            code = f"KS-{digest}"
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(
+                "INSERT OR IGNORE INTO referral_codes (user_id, code, created_at) VALUES (?, ?, ?)",
+                (user_id, code, now),
+            )
+            return code
+
+    def get_referral_stats(self, user_id: str) -> dict[str, Any]:
+        code = self.get_or_create_referral_code(user_id)
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM referral_redemptions WHERE referrer_user_id = ?",
+                (user_id,),
+            ).fetchone()
+            redeemed_row = conn.execute(
+                "SELECT code FROM referral_redemptions WHERE new_user_id = ?",
+                (user_id,),
+            ).fetchone()
+        return {
+            "code": code,
+            "friends_joined": int(row["cnt"]) if row else 0,
+            "already_redeemed_code": str(redeemed_row["code"]) if redeemed_row else None,
+        }
+
+    def redeem_referral_code(self, new_user_id: str, code: str) -> tuple[bool, str]:
+        cleaned = code.strip().upper()
+        if not cleaned:
+            return False, "Please enter a valid invite code."
+        with self._connect() as conn:
+            existing = conn.execute(
+                "SELECT code FROM referral_redemptions WHERE new_user_id = ?",
+                (new_user_id,),
+            ).fetchone()
+            if existing:
+                return False, "This account has already used a referral code."
+            ref = conn.execute(
+                "SELECT user_id FROM referral_codes WHERE code = ?",
+                (cleaned,),
+            ).fetchone()
+            if not ref:
+                return False, "Invite code not found."
+            referrer_id = str(ref["user_id"])
+            if referrer_id == new_user_id:
+                return False, "You cannot use your own referral code."
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute(
+                "INSERT INTO referral_redemptions (new_user_id, referrer_user_id, code, created_at) VALUES (?, ?, ?, ?)",
+                (new_user_id, referrer_id, cleaned, now),
+            )
+        return True, "Referral recorded!"
 
 
 repo = LocalRepository()

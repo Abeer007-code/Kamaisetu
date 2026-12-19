@@ -16,6 +16,7 @@ from app.api.routes_order_check import router as order_check_router
 from app.api.routes_privacy import router as privacy_router
 from app.api.routes_reports import router as reports_router
 from app.api.routes_shifts import router as shifts_router
+from app.api.routes_trust import router as trust_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -54,6 +55,7 @@ app.include_router(order_check_router)
 app.include_router(privacy_router)
 app.include_router(reports_router)
 app.include_router(shifts_router)
+app.include_router(trust_router)
 
 
 @app.get("/api/health")

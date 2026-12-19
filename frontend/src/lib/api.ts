@@ -1064,3 +1064,78 @@ export function saveNotificationPrefs(
     token
   );
 }
+
+// --- Prompt 22: Privacy Centre, Referrals, Sahayak ---
+export interface PrivacyPreferences {
+  analytics_opt_in: boolean;
+  heatmap_opt_in: boolean;
+  voice_opt_in: boolean;
+  sahayak_assisted: boolean;
+}
+
+export function fetchPrivacyPreferences(token: string): Promise<PrivacyPreferences> {
+  return apiRequest("/api/privacy/preferences", {}, token);
+}
+
+export function updatePrivacyPreferences(
+  token: string,
+  payload: Partial<Pick<PrivacyPreferences, "analytics_opt_in" | "heatmap_opt_in" | "voice_opt_in">>
+): Promise<PrivacyPreferences> {
+  return apiRequest(
+    "/api/privacy/preferences",
+    { method: "PUT", body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export interface ReferralStats {
+  code: string;
+  invite_link: string;
+  friends_joined: number;
+  already_redeemed_code: string | null;
+  rewards_enabled: boolean;
+}
+
+export function fetchMyReferral(token: string): Promise<ReferralStats> {
+  return apiRequest("/api/referrals/me", {}, token);
+}
+
+export function redeemReferralCode(
+  token: string,
+  code: string
+): Promise<{ redeemed: boolean; message: string }> {
+  return apiRequest(
+    "/api/referrals/redeem",
+    { method: "POST", body: JSON.stringify({ code }) },
+    token
+  );
+}
+
+export function completeSahayakSetup(
+  token: string,
+  payload: {
+    preferred_language: string;
+    vehicle_type: string;
+    daily_km: number;
+    working_days_per_month: number;
+    min_desired_hourly_paise: number;
+    rider_consented: boolean;
+  }
+): Promise<{ completed: boolean; helper_access_retained: boolean; message: string }> {
+  return apiRequest(
+    "/api/sahayak/setup",
+    { method: "POST", body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export async function downloadSahayakFlyerPdf(): Promise<Blob> {
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    setGlobalConnectionError(configError || FRIENDLY_CONFIG_ERROR);
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
+  const res = await fetchWithRetry(`${baseUrl}/api/sahayak/flyer.pdf`, {});
+  if (!res.ok) throw new Error(toFriendlyError("", res.status));
+  return await res.blob();
+}
