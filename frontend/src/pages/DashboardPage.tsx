@@ -27,8 +27,10 @@ import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import {
   clearDemoData,
+  fetchAdvisorSummary,
   fetchDashboard,
   loadDemoData,
+  type AdvisorSummary,
   type DashboardResponse,
 } from "../lib/api";
 import { formatDateIST, formatINR } from "../lib/format";
@@ -39,6 +41,7 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
 
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("weekly");
   const [data, setData] = useState<DashboardResponse | null>(null);
+  const [advisor, setAdvisor] = useState<AdvisorSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tornOff, setTornOff] = useState(true);
@@ -54,8 +57,12 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchDashboard(accessToken, period);
+      const [res, adv] = await Promise.all([
+        fetchDashboard(accessToken, period),
+        fetchAdvisorSummary(accessToken).catch(() => null),
+      ]);
       setData(res);
+      setAdvisor(adv);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load dashboard");
     } finally {
@@ -155,6 +162,55 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
       </div>
 
       <ShiftTrackerCard t={t} lang="en" onShiftUpdated={() => void load()} />
+
+      {advisor && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Card size="standard" className="flex items-center gap-4">
+            <svg viewBox="0 0 80 80" className="h-20 w-20 shrink-0" aria-hidden="true">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="#CBD5E1" strokeWidth="8" />
+              <circle
+                cx="40"
+                cy="40"
+                r="32"
+                fill="none"
+                stroke="#20C997"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={`${Math.round((advisor.daily_goal.progress_pct / 100) * 201)} 201`}
+                transform="rotate(-90 40 40)"
+              />
+              <text
+                x="40"
+                y="45"
+                textAnchor="middle"
+                fontSize="16"
+                fontWeight="bold"
+                fill="currentColor"
+              >
+                {advisor.daily_goal.progress_pct}%
+              </text>
+            </svg>
+            <div>
+              <div className="text-xs font-bold uppercase text-[#20C997]">Today&apos;s Plan</div>
+              <p className="mt-1 text-sm font-semibold">{advisor.daily_goal.plan_text}</p>
+            </div>
+          </Card>
+
+          <Card size="standard">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase text-slate-500">
+                Personal Shift Advisor
+              </span>
+              <StatusBadge
+                status={advisor.advisor_ready ? "profit" : "neutral"}
+                label={advisor.advisor_ready ? `${advisor.confidence} confidence` : `${advisor.distinct_days}/14 days`}
+              />
+            </div>
+            <p className="mt-2 text-sm font-semibold">{advisor.advisor_message}</p>
+            <p className="mt-1 text-xs text-slate-500">{advisor.wait_tip}</p>
+          </Card>
+        </div>
+      )}
 
       {!accessToken ? (
         <Card size="standard">

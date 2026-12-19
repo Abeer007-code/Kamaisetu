@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes_advisor import router as advisor_router
 from app.api.routes_assistant import router as assistant_router
 from app.api.routes_auth_profile import router as auth_profile_router
 from app.api.routes_dashboard import router as dashboard_router
@@ -39,6 +40,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(advisor_router)
 app.include_router(assistant_router)
 app.include_router(auth_profile_router)
 app.include_router(dashboard_router)

@@ -51,6 +51,9 @@ None.
 2. **Fill `.env` files:** Copy `backend/.env.example` -> `backend/.env` and `frontend/.env.example` -> `frontend/.env` with your Supabase keys (and optional `LLM_API_KEY` in `backend/.env` only).
 3. **GitHub & Deployment Approval:** Push to GitHub and approve deployment to Render (`backend/Dockerfile`) and Vercel (`frontend/`).
 4. **Device Testing:** Test on a phone and laptop in English and Hindi.
+5. **Web Push VAPID Keys & Scheduled Job (Prompt 20):**
+   - Generate VAPID keys (e.g. `npx web-push generate-vapid-keys`) and add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to `backend/.env`.
+   - Schedule a cron job (e.g. Render Cron Job every 30 min) to call `POST /api/notifications/send-reminder` for opted-in riders.
 
 COMPLETE
 
@@ -63,13 +66,19 @@ COMPLETE
 | 17 | Shift button, odometer photo and monthly auto-update | passed | 2026-12-19 |
 | 18 | Financial transparency | passed | 2026-12-19 |
 | 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | passed | 2026-12-19 |
-| 20 | Smart work decisions | in progress | 2026-12-19 |
-| 21 | AI-powered assistance | not started | - |
+| 20 | Smart work decisions | passed | 2026-12-19 |
+| 21 | AI-powered assistance | in progress | 2026-12-19 |
 | 22 | Trust and adoption | not started | - |
 | 23 | Launch readiness | not started | - |
 
 ### Phase 2 Current Step
-Prompt 20: Smart work decisions — building Faster Order Check (presets + "I took this order" + estimate vs actual accuracy), Personal Shift Advisor (>= 14 days & >= 3 shifts/slot guard), dead-mile/waiting tips, daily goal progress ring + Today's plan, and installable PWA + web push reminder controls (max 2/day, quiet hours, permission-gated).
+Prompt 21: AI-powered assistance — upgrading the assistant with voice input/output + hands-free mode, `"yeh numbers use hue"` citation, `"agar... to?"` What-If cost simulator (using `calc_engine`), weekly `"3 baatein"` insights (cached), prompt-injection safety & daily call/token limits, and tests.
+
+### What Changed (Prompt 20)
+- Added `PUT /api/order-check/{id}/outcome` (`"Maine yeh order liya"`), `GET /api/order-check/accuracy`, `GET /api/advisor/summary` (silent `< 14` days or `< 3` shifts/slot, daily goal ring + waiting tip), and `/api/notifications/preferences` + `/api/notifications/send-reminder` (permission + quiet hours + max 2/day) in `backend/app/api/routes_advisor.py`.
+- Added PWA `frontend/public/manifest.webmanifest` and `frontend/public/sw.js` (with `"काम शुरू करो / Start"` & `"काम खत्म / End"` notification actions).
+- Updated `OrderCheckPage.tsx` (preset payout/distance buttons + `"Maine yeh order liya"` + accuracy readout), `DashboardPage.tsx` (Daily Goal Progress Ring + Today's Plan + Personal Shift Advisor), and `SettingsPage.tsx` (Shift Reminders UI).
+- Verified with `pytest` (`41 passed`, including `test_advisor_reminders.py`), `vitest` (`15 passed`), and `vite build`.
 
 ### What Changed (Prompt 19)
 - Added 8-language framework (`hi`, `en`, `mr`, `gu`, `ta`, `te`, `kn`, `bn`) with Hindi/English fallback (`frontend/src/i18n/index.ts`), native-script picker on Landing/Sidebar/Settings, and `docs/TRANSLATION_STATUS.md` (marking regional translations as `needs native review`).

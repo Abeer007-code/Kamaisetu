@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { BookmarkPlus, Mic, SlidersHorizontal, Volume2 } from "lucide-react";
+import { BookmarkPlus, CheckCircle, Mic, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { MicConsentModal } from "../components/MicConsentModal";
 import {
@@ -18,8 +18,10 @@ import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import {
   evaluateOrderCheck,
+  fetchOrderAccuracy,
   fetchOrderCheckHistory,
   fetchVehicleSettings,
+  markOrderOutcome,
   saveOrderCheck,
   type OrderCheckPayload,
   type OrderCheckResult,
@@ -106,8 +108,9 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
   });
 
   const [result, setResult] = useState<OrderCheckResult | null>(null);
+  const [accuracyMsg, setAccuracyMsg] = useState<string | null>(null);
   const [history, setHistory] = useState<
-    Array<OrderCheckResult & { id: string; platform_slug: PlatformSlug; created_at: string }>
+    Array<OrderCheckResult & { id: string; platform_slug: PlatformSlug; created_at: string; took_order?: number | boolean }>
   >([]);
 
   // Prefill from saved vehicle profile
@@ -131,6 +134,11 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
         .catch(() => {});
       fetchOrderCheckHistory(accessToken)
         .then((res) => setHistory(res.records))
+        .catch(() => {});
+      fetchOrderAccuracy(accessToken)
+        .then((res) => {
+          if (res.compared_count > 0) setAccuracyMsg(res.message);
+        })
         .catch(() => {});
     }
   }, [accessToken]);
@@ -156,13 +164,21 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
     };
   }, [buildPayload]);
 
-  const handleSave = async () => {
+  const handleSave = async (tookOrder = false) => {
     const payload = buildPayload();
     if (accessToken) {
       try {
         const res = await saveOrderCheck(accessToken, payload);
-        setHistory((prev) => [res.record, ...prev]);
-        showToast(t.orderCheckPage.savedToast, "success");
+        if (tookOrder) {
+          await markOrderOutcome(accessToken, res.record.id, true, res.result.profit_paise);
+          const acc = await fetchOrderAccuracy(accessToken);
+          if (acc.compared_count > 0) setAccuracyMsg(acc.message);
+        }
+        setHistory((prev) => [{ ...res.record, took_order: tookOrder }, ...prev]);
+        showToast(
+          tookOrder ? "Order logged as taken!" : t.orderCheckPage.savedToast,
+          "success"
+        );
         return;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to save", "error");
@@ -176,10 +192,11 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
           id: `local-${Date.now()}`,
           platform_slug: details.platform_slug,
           created_at: new Date().toISOString(),
+          took_order: tookOrder,
         },
         ...prev,
       ]);
-      showToast(t.orderCheckPage.savedToast, "success");
+      showToast(tookOrder ? "Order logged as taken!" : t.orderCheckPage.savedToast, "success");
     }
   };
 
@@ -257,37 +274,87 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label={t.orderCheckPage.payoutLabel}
-              type="number"
-              inputMode="decimal"
-              min="0"
-              className="min-h-[54px] text-xl font-bold"
-              value={payoutRupees}
-              onChange={(e) => setPayoutRupees(e.target.value)}
-            />
-            <Input
-              label={t.orderCheckPage.distanceLabel}
-              type="number"
-              inputMode="decimal"
-              step="0.5"
-              min="0"
-              className="min-h-[54px] text-xl font-bold"
-              value={deliveryKm}
-              onChange={(e) => setDeliveryKm(e.target.value)}
-            />
+            <div>
+              <Input
+                label={t.orderCheckPage.payoutLabel}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                className="min-h-[54px] text-xl font-bold"
+                value={payoutRupees}
+                onChange={(e) => setPayoutRupees(e.target.value)}
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[50, 75, 100, 150].map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPayoutRupees(String(p))}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
+                      Number(payoutRupees) === p
+                        ? "border-[#20C997] bg-[#20C997] text-[#14213D]"
+                        : "border-slate-300 bg-[#F4F6F8] dark:border-slate-700 dark:bg-slate-800"
+                    }`}
+                  >
+                    ₹{p}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Input
+                label={t.orderCheckPage.distanceLabel}
+                type="number"
+                inputMode="decimal"
+                step="0.5"
+                min="0"
+                className="min-h-[54px] text-xl font-bold"
+                value={deliveryKm}
+                onChange={(e) => setDeliveryKm(e.target.value)}
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[2, 4, 6, 10].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDeliveryKm(String(d))}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
+                      Number(deliveryKm) === d
+                        ? "border-[#14213D] bg-[#14213D] text-white dark:border-[#20C997] dark:bg-[#20C997] dark:text-[#14213D]"
+                        : "border-slate-300 bg-[#F4F6F8] dark:border-slate-700 dark:bg-slate-800"
+                    }`}
+                  >
+                    {d} km
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button
               variant="profit"
               size="lg"
+              icon={<CheckCircle className="h-4 w-4" />}
+              onClick={() => void handleSave(true)}
+            >
+              Maine yeh order liya / I took this order
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
               icon={<BookmarkPlus className="h-4 w-4" />}
-              onClick={() => void handleSave()}
+              onClick={() => void handleSave(false)}
             >
               {t.orderCheckPage.saveCheck}
             </Button>
           </div>
+
+          {accuracyMsg && (
+            <div className="mt-3 rounded-xl bg-[#20C997]/15 p-2.5 text-xs font-semibold text-[#14213D] dark:text-[#20C997]">
+              {accuracyMsg}
+            </div>
+          )}
 
           <p className="mt-4 text-xs text-slate-500">{t.orderCheckPage.disclaimer}</p>
         </Card>

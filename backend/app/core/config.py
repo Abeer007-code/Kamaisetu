@@ -17,6 +17,9 @@ class Settings(BaseSettings):
 
     llm_provider: str = "mock"
     llm_api_key: str = ""
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:support@kamaisetu.in"
 
     model_config = SettingsConfigDict(
         env_file=".env",

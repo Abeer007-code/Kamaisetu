@@ -1,12 +1,19 @@
-import { Download, Eye, Moon, RotateCcw, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
+import { Bell, Download, Eye, Moon, RotateCcw, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, LaneDivider, useToast } from "../components/ui";
+import { Button, Card, Input, LaneDivider, useToast } from "../components/ui";
 import { useAccessibility, type TextSize } from "../context/AccessibilityContext";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { SUPPORTED_LANGUAGES, type SupportedLang } from "../i18n";
 import type { TranslationKeys } from "../i18n/en";
-import { deleteAccountData, exportAccountData } from "../lib/api";
+import {
+  deleteAccountData,
+  exportAccountData,
+  fetchNotificationPrefs,
+  saveNotificationPrefs,
+  type NotificationPrefs,
+} from "../lib/api";
 
 export function SettingsPage({
   t,
@@ -22,6 +29,46 @@ export function SettingsPage({
     useAccessibility();
   const { accessToken, signOut } = useAuth();
   const { showToast } = useToast();
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>({
+    enabled: false,
+    permission_granted: false,
+    reminder_time: "09:00",
+    quiet_start: "22:00",
+    quiet_end: "07:00",
+  });
+  const [vapidConfigured, setVapidConfigured] = useState(false);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    fetchNotificationPrefs(accessToken)
+      .then((res) => {
+        setNotifPrefs(res.preferences);
+        setVapidConfigured(res.vapid_configured);
+      })
+      .catch(() => {});
+  }, [accessToken]);
+
+  const handleEnableReminders = async () => {
+    if (!accessToken) return;
+    let granted = notifPrefs.permission_granted;
+    if (typeof Notification !== "undefined" && Notification.permission !== "granted") {
+      const perm = await Notification.requestPermission();
+      granted = perm === "granted";
+    } else if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      granted = true;
+    }
+    const next: NotificationPrefs = {
+      ...notifPrefs,
+      enabled: granted ? !notifPrefs.enabled : false,
+      permission_granted: granted,
+    };
+    setNotifPrefs(next);
+    await saveNotificationPrefs(accessToken, next);
+    showToast(
+      granted ? "Reminder settings saved." : "Browser notification permission was not granted.",
+      granted ? "success" : "warning"
+    );
+  };
 
   const handleExport = async () => {
     if (!accessToken) {
@@ -169,6 +216,53 @@ export function SettingsPage({
 
           {accessToken && (
             <>
+              <LaneDivider />
+              <div className="space-y-3 rounded-xl bg-[#F4F6F8] p-4 dark:bg-slate-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <Bell className="h-4 w-4 text-[#20C997]" />
+                      <span>Shift Reminders (Max 2/day)</span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Gentle reminders at your shift start time and after 14 hours. Never sent without permission or during quiet hours.
+                    </p>
+                  </div>
+                  <Button
+                    variant={notifPrefs.enabled ? "profit" : "secondary"}
+                    size="sm"
+                    onClick={() => void handleEnableReminders()}
+                  >
+                    {notifPrefs.enabled ? "On" : "Enable"}
+                  </Button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <Input
+                    label="Start Time"
+                    type="time"
+                    value={notifPrefs.reminder_time}
+                    onChange={(e) => setNotifPrefs({ ...notifPrefs, reminder_time: e.target.value })}
+                  />
+                  <Input
+                    label="Quiet Start"
+                    type="time"
+                    value={notifPrefs.quiet_start}
+                    onChange={(e) => setNotifPrefs({ ...notifPrefs, quiet_start: e.target.value })}
+                  />
+                  <Input
+                    label="Quiet End"
+                    type="time"
+                    value={notifPrefs.quiet_end}
+                    onChange={(e) => setNotifPrefs({ ...notifPrefs, quiet_end: e.target.value })}
+                  />
+                </div>
+                {!vapidConfigured && (
+                  <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                    Web Push VAPID keys are not configured on the server yet; preferences are saved for when push is enabled.
+                  </p>
+                )}
+              </div>
+
               <LaneDivider />
               <div className="flex flex-wrap gap-3">
                 <Button

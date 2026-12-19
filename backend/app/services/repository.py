@@ -209,6 +209,28 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_snapshots_user_month
                     ON vehicle_snapshots(user_id, effective_month DESC);
+
+                CREATE TABLE IF NOT EXISTS notification_preferences (
+                    user_id TEXT PRIMARY KEY,
+                    enabled INTEGER NOT NULL DEFAULT 0,
+                    permission_granted INTEGER NOT NULL DEFAULT 0,
+                    reminder_time TEXT NOT NULL DEFAULT '09:00',
+                    quiet_start TEXT NOT NULL DEFAULT '22:00',
+                    quiet_end TEXT NOT NULL DEFAULT '07:00',
+                    subscription_json TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS notification_logs (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    sent_date_ist TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    sent_ok INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_notif_user_date
+                    ON notification_logs(user_id, sent_date_ist);
                 """
             )
             # Safe schema upgrades for existing local SQLite DBs
@@ -219,6 +241,8 @@ class LocalRepository:
                 "ALTER TABLE working_sessions ADD COLUMN end_time_ist TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE working_sessions ADD COLUMN odometer_start INTEGER",
                 "ALTER TABLE working_sessions ADD COLUMN odometer_end INTEGER",
+                "ALTER TABLE delivery_orders ADD COLUMN took_order INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE delivery_orders ADD COLUMN actual_profit_paise INTEGER",
             ):
                 try:
                     conn.execute(alter_sql)
@@ -1033,6 +1057,101 @@ class LocalRepository:
             }
             for r in rows
         ]
+
+    # --- Order Outcome & Notification Preferences (Prompt 20) ---
+    def mark_order_outcome(
+        self, user_id: str, order_id: str, took_order: bool, actual_profit_paise: int | None
+    ) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM delivery_orders WHERE id = ? AND user_id = ?",
+                (order_id, user_id),
+            ).fetchone()
+            if not row:
+                return None
+            conn.execute(
+                """
+                UPDATE delivery_orders
+                SET took_order = ?, actual_profit_paise = ?
+                WHERE id = ? AND user_id = ?
+                """,
+                (int(took_order), actual_profit_paise, order_id, user_id),
+            )
+            updated = conn.execute("SELECT * FROM delivery_orders WHERE id = ?", (order_id,)).fetchone()
+        return dict(updated)
+
+    def get_notification_prefs(self, user_id: str) -> dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM notification_preferences WHERE user_id = ?", (user_id,)
+            ).fetchone()
+        if not row:
+            return {
+                "user_id": user_id,
+                "enabled": False,
+                "permission_granted": False,
+                "reminder_time": "09:00",
+                "quiet_start": "22:00",
+                "quiet_end": "07:00",
+            }
+        return {
+            "user_id": row["user_id"],
+            "enabled": bool(row["enabled"]),
+            "permission_granted": bool(row["permission_granted"]),
+            "reminder_time": row["reminder_time"],
+            "quiet_start": row["quiet_start"],
+            "quiet_end": row["quiet_end"],
+        }
+
+    def save_notification_prefs(self, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO notification_preferences (
+                    user_id, enabled, permission_granted, reminder_time, quiet_start, quiet_end, subscription_json, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    enabled = excluded.enabled,
+                    permission_granted = excluded.permission_granted,
+                    reminder_time = excluded.reminder_time,
+                    quiet_start = excluded.quiet_start,
+                    quiet_end = excluded.quiet_end,
+                    subscription_json = excluded.subscription_json,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    user_id,
+                    int(data.get("enabled", False)),
+                    int(data.get("permission_granted", False)),
+                    data.get("reminder_time", "09:00"),
+                    data.get("quiet_start", "22:00"),
+                    data.get("quiet_end", "07:00"),
+                    data.get("subscription_json", ""),
+                    now,
+                ),
+            )
+        return self.get_notification_prefs(user_id)
+
+    def count_notifications_today(self, user_id: str, date_ist: str) -> int:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM notification_logs WHERE user_id = ? AND sent_date_ist = ? AND sent_ok = 1",
+                (user_id, date_ist),
+            ).fetchone()
+        return int(row["cnt"]) if row else 0
+
+    def log_notification(self, user_id: str, date_ist: str, kind: str, sent_ok: bool) -> None:
+        nid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO notification_logs (id, user_id, sent_date_ist, kind, sent_ok, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (nid, user_id, date_ist, kind, int(sent_ok), now),
+            )
 
     def get_real_zone_aggregates(
         self,

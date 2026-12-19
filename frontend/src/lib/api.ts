@@ -952,3 +952,73 @@ export function respondMonthlySuggestion(
     token
   );
 }
+
+// --- Prompt 20: Order Accuracy, Personal Advisor & Notification Preferences ---
+export interface AdvisorSummary {
+  advisor_ready: boolean;
+  distinct_days: number;
+  best_slot: string | null;
+  best_hourly_paise: number | null;
+  confidence: string;
+  advisor_message: string;
+  wait_tip: string;
+  daily_goal: {
+    today_gross_paise: number;
+    goal_paise: number;
+    progress_pct: number;
+    plan_text: string;
+  };
+}
+
+export interface NotificationPrefs {
+  enabled: boolean;
+  permission_granted: boolean;
+  reminder_time: string;
+  quiet_start: string;
+  quiet_end: string;
+}
+
+export function markOrderOutcome(
+  token: string,
+  orderId: string,
+  took_order: boolean,
+  actual_profit_paise: number | null
+): Promise<{ record: Record<string, unknown> }> {
+  return apiRequest(
+    `/api/order-check/${orderId}/outcome`,
+    { method: "PUT", body: JSON.stringify({ took_order, actual_profit_paise }) },
+    token
+  );
+}
+
+export function fetchOrderAccuracy(token: string): Promise<{
+  compared_count: number;
+  accuracy_pct: number | null;
+  message: string;
+}> {
+  return apiRequest("/api/order-check/accuracy", {}, token);
+}
+
+export function fetchAdvisorSummary(token: string): Promise<AdvisorSummary> {
+  return apiRequest("/api/advisor/summary", {}, token);
+}
+
+export function fetchNotificationPrefs(token: string): Promise<{
+  preferences: NotificationPrefs;
+  sent_today: number;
+  daily_limit: number;
+  vapid_configured: boolean;
+}> {
+  return apiRequest("/api/notifications/preferences", {}, token);
+}
+
+export function saveNotificationPrefs(
+  token: string,
+  payload: NotificationPrefs
+): Promise<{ preferences: NotificationPrefs }> {
+  return apiRequest(
+    "/api/notifications/preferences",
+    { method: "PUT", body: JSON.stringify(payload) },
+    token
+  );
+}
