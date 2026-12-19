@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 type ToastTone = "success" | "warning" | "error" | "info";
 
@@ -8,6 +8,7 @@ interface ToastItem {
   id: string;
   message: string;
   tone: ToastTone;
+  count: number;
 }
 
 interface ToastContextValue {
@@ -25,16 +26,63 @@ const toneMap: Record<ToastTone, { style: string; icon: typeof Info }> = {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismiss = useCallback((id: string) => {
+    const t = timersRef.current.get(id);
+    if (t) {
+      clearTimeout(t);
+      timersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const showToast = useCallback((message: string, tone: ToastTone = "info") => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    setTimeout(() => dismiss(id), 4000);
-  }, [dismiss]);
+  const showToast = useCallback(
+    (message: string, tone: ToastTone = "info") => {
+      const normalized = message.trim();
+      if (!normalized) return;
+
+      setToasts((prev) => {
+        // Merge identical errors/toasts
+        const identical = prev.find(
+          (item) => item.message === normalized && item.tone === tone
+        );
+        if (identical) {
+          const existingTimer = timersRef.current.get(identical.id);
+          if (existingTimer) clearTimeout(existingTimer);
+          const nextTimer = setTimeout(() => dismiss(identical.id), 4500);
+          timersRef.current.set(identical.id, nextTimer);
+          return prev.map((item) =>
+            item.id === identical.id ? { ...item, count: item.count + 1 } : item
+          );
+        }
+
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const timer = setTimeout(() => dismiss(id), 4500);
+        timersRef.current.set(id, timer);
+
+        // Show only ONE error pop-up at a time
+        if (tone === "error") {
+          for (const item of prev) {
+            if (item.tone === "error") {
+              const oldTimer = timersRef.current.get(item.id);
+              if (oldTimer) {
+                clearTimeout(oldTimer);
+                timersRef.current.delete(item.id);
+              }
+            }
+          }
+          return [
+            ...prev.filter((item) => item.tone !== "error"),
+            { id, message: normalized, tone, count: 1 },
+          ];
+        }
+
+        return [...prev, { id, message: normalized, tone, count: 1 }];
+      });
+    },
+    [dismiss]
+  );
 
   return (
     <ToastContext.Provider value={{ showToast }}>

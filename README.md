@@ -25,8 +25,10 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --port 8001
 ```
+
+> **Note on local ports:** Use port **8001** for the FastAPI backend in local development (`http://localhost:8001`) when port `8000` is blocked or reserved on Windows. Make sure `frontend/.env` has `VITE_API_BASE_URL=http://localhost:8001`.
 
 Run all backend tests:
 

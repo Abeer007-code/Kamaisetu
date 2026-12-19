@@ -24,6 +24,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import type { TranslationKeys } from "../i18n/en";
+import { ConnectionBanner } from "./ConnectionBanner";
 import { BrandLogo, Drawer } from "./ui";
 
 interface NavItem {
@@ -161,6 +162,7 @@ export function AppShell({
       {/* Main Content */}
       <div className="md:pl-64">
         <main className="mx-auto max-w-5xl px-3 py-5 pb-24 sm:px-6 md:py-8 md:pb-10">
+          <ConnectionBanner retryLabel={t.common.retry} />
           {children}
         </main>
       </div>

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
+import { toFriendlyError } from "../lib/api";
 
 function AuthNotice({ t, isConfigured }: { t: TranslationKeys; isConfigured: boolean }) {
   if (isConfigured) return null;
@@ -40,7 +41,7 @@ export function LoginPage({ t }: { t: TranslationKeys }) {
       await signIn(email.trim(), password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(toFriendlyError(err));
     } finally {
       setSubmitting(false);
     }
@@ -131,7 +132,7 @@ export function RegisterPage({ t }: { t: TranslationKeys }) {
       await signUp(email.trim(), password, fullName.trim());
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(toFriendlyError(err));
     } finally {
       setSubmitting(false);
     }
@@ -233,7 +234,7 @@ export function ForgotPasswordPage({ t }: { t: TranslationKeys }) {
       await sendPasswordReset(email.trim());
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send reset link");
+      setError(toFriendlyError(err));
     } finally {
       setSubmitting(false);
     }
@@ -295,7 +296,7 @@ export function ResetPasswordPage({ t }: { t: TranslationKeys }) {
       await updatePassword(password);
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update password");
+      setError(toFriendlyError(err));
     } finally {
       setSubmitting(false);
     }

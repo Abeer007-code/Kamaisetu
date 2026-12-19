@@ -24,41 +24,177 @@ export interface PlatformItem {
   sort_order: number;
 }
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
-  (import.meta.env.DEV ? "" : "http://127.0.0.1:8000");
+export const FRIENDLY_CONNECTION_ERROR =
+  "Server se connect nahi ho paya. Dobara koshish karein / Could not reach the server. Try again.";
+export const FRIENDLY_CONFIG_ERROR =
+  "Server ka pata (VITE_API_BASE_URL) missing ya galat hai. / API address (VITE_API_BASE_URL) is missing or invalid.";
+
+export function resolveApiBaseUrl(
+  raw: string | undefined = import.meta.env.VITE_API_BASE_URL
+): { url: string | null; error: string | null } {
+  const trimmed = raw?.trim().replace(/\/+$/, "") || "";
+  if (!trimmed) {
+    return { url: null, error: FRIENDLY_CONFIG_ERROR };
+  }
+  if (!/^https?:\/\/.+/i.test(trimmed)) {
+    return { url: null, error: FRIENDLY_CONFIG_ERROR };
+  }
+  return { url: trimmed, error: null };
+}
+
+type ConnectionListener = (errorMsg: string | null) => void;
+const connectionListeners = new Set<ConnectionListener>();
+let currentConnectionError: string | null = null;
+
+export function subscribeConnectionError(listener: ConnectionListener): () => void {
+  connectionListeners.add(listener);
+  listener(currentConnectionError);
+  return () => {
+    connectionListeners.delete(listener);
+  };
+}
+
+export function setGlobalConnectionError(msg: string | null): void {
+  if (currentConnectionError === msg) return;
+  currentConnectionError = msg;
+  for (const listener of connectionListeners) {
+    listener(msg);
+  }
+}
+
+export function toFriendlyError(err: unknown, status?: number): string {
+  if (status === 401 || status === 403) {
+    return "Session khatam ho gaya hai, kripya dobara login karein. / Please sign in again.";
+  }
+  if (status === 404) {
+    return "Yeh jaankari nahi mili. / Requested record was not found.";
+  }
+  if (status === 429) {
+    return "Bahut zyada requests bheji gayi. Ek minute baad try karein. / Too many requests. Please wait a minute.";
+  }
+  if (status && status >= 500) {
+    return "Server mein abhi dikkat hai. Thodi der baad koshish karein. / Server is having trouble. Please try again shortly.";
+  }
+
+  const raw = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  const lower = raw.toLowerCase();
+
+  if (
+    !raw ||
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("err_connection") ||
+    lower.includes("econnrefused")
+  ) {
+    return FRIENDLY_CONNECTION_ERROR;
+  }
+
+  // Strip raw technical errors / stack traces
+  if (
+    lower.includes("traceback") ||
+    lower.includes("syntaxerror") ||
+    lower.includes("typeerror") ||
+    lower.includes("referenceerror") ||
+    lower.includes("http ")
+  ) {
+    return FRIENDLY_CONNECTION_ERROR;
+  }
+
+  return raw;
+}
+
+const DEFAULT_RETRY_DELAYS_MS = [400, 800, 1600];
+
+export async function fetchWithRetry(
+  url: string,
+  options: RequestInit,
+  maxRetries = 3,
+  delaysMs: number[] = DEFAULT_RETRY_DELAYS_MS
+): Promise<Response> {
+  const method = (options.method || "GET").toUpperCase();
+  const attempts = method === "GET" ? Math.max(1, maxRetries) : 1;
+
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      // Retry 502/503/504 transient gateway errors on GET
+      if (method === "GET" && response.status >= 502 && response.status <= 504 && attempt < attempts - 1) {
+        const waitMs = delaysMs[attempt] ?? delaysMs[delaysMs.length - 1] ?? 400;
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      return response;
+    } catch (err) {
+      lastError = err;
+      if (attempt < attempts - 1) {
+        const waitMs = delaysMs[attempt] ?? delaysMs[delaysMs.length - 1] ?? 400;
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(FRIENDLY_CONNECTION_ERROR);
+}
 
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
-  token?: string | null
+  token?: string | null,
+  config: { reportConnectionFailure?: boolean; retries?: number } = {}
 ): Promise<T> {
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    if (config.reportConnectionFailure !== false) {
+      setGlobalConnectionError(configError || FRIENDLY_CONFIG_ERROR);
+    }
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
+
   const headers: Record<string, string> = {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: { ...headers, ...(options.headers as Record<string, string> | undefined) },
-  });
+  let response: Response;
+  try {
+    response = await fetchWithRetry(
+      `${baseUrl}${path}`,
+      {
+        ...options,
+        headers: { ...headers, ...(options.headers as Record<string, string> | undefined) },
+      },
+      config.retries ?? 3
+    );
+  } catch (err) {
+    const friendly = toFriendlyError(err);
+    if (config.reportConnectionFailure !== false) {
+      setGlobalConnectionError(friendly);
+    }
+    throw new Error(friendly);
+  }
+
+  setGlobalConnectionError(null);
 
   if (!response.ok) {
-    let detail = `HTTP ${response.status}`;
+    let detail = "";
     try {
       const errData = (await response.json()) as { detail?: string };
       if (errData.detail) detail = errData.detail;
     } catch {
       // ignore non-json error body
     }
-    throw new Error(detail);
+    throw new Error(toFriendlyError(detail, response.status));
   }
   return (await response.json()) as T;
 }
 
 export function fetchHealth(): Promise<HealthResponse> {
-  return apiRequest<HealthResponse>("/api/health");
+  return apiRequest<HealthResponse>("/api/health", {}, null, {
+    reportConnectionFailure: false,
+    retries: 1,
+  });
 }
 
 export function fetchPlatforms(): Promise<{ platforms: PlatformItem[] }> {
@@ -237,22 +373,35 @@ export async function uploadOcrScreenshot(
   token: string,
   file: File
 ): Promise<OcrUploadResponse> {
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    setGlobalConnectionError(configError || FRIENDLY_CONFIG_ERROR);
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(`${API_BASE_URL}/api/earnings/ocr-upload`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
+  let res: Response;
+  try {
+    res = await fetchWithRetry(`${baseUrl}/api/earnings/ocr-upload`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+  } catch (err) {
+    const friendly = toFriendlyError(err);
+    setGlobalConnectionError(friendly);
+    throw new Error(friendly);
+  }
+  setGlobalConnectionError(null);
   if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
+    let detail = "";
     try {
       const err = (await res.json()) as { detail?: string };
       if (err.detail) detail = err.detail;
     } catch {
       // ignore
     }
-    throw new Error(detail);
+    throw new Error(toFriendlyError(detail, res.status));
   }
   return (await res.json()) as OcrUploadResponse;
 }
@@ -559,11 +708,24 @@ export function fetchReportHistory(token: string): Promise<{ reports: MonthlyRep
 }
 
 export async function downloadReportPdf(token: string, month: string): Promise<Blob> {
-  const res = await fetch(
-    `${API_BASE_URL}/api/reports/download?month=${encodeURIComponent(month)}`,
-    { headers: { Authorization: `Bearer ${token}` } }
-  );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    setGlobalConnectionError(configError || FRIENDLY_CONFIG_ERROR);
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
+  let res: Response;
+  try {
+    res = await fetchWithRetry(
+      `${baseUrl}/api/reports/download?month=${encodeURIComponent(month)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+  } catch (err) {
+    const friendly = toFriendlyError(err);
+    setGlobalConnectionError(friendly);
+    throw new Error(friendly);
+  }
+  setGlobalConnectionError(null);
+  if (!res.ok) throw new Error(toFriendlyError("", res.status));
   return await res.blob();
 }
 
@@ -638,10 +800,23 @@ export function startJudgeDemoSession(): Promise<{
 }
 
 export async function exportAccountData(token: string): Promise<Blob> {
-  const res = await fetch(`${API_BASE_URL}/api/account/export`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    setGlobalConnectionError(configError || FRIENDLY_CONFIG_ERROR);
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
+  let res: Response;
+  try {
+    res = await fetchWithRetry(`${baseUrl}/api/account/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch (err) {
+    const friendly = toFriendlyError(err);
+    setGlobalConnectionError(friendly);
+    throw new Error(friendly);
+  }
+  setGlobalConnectionError(null);
+  if (!res.ok) throw new Error(toFriendlyError("", res.status));
   return await res.blob();
 }
 

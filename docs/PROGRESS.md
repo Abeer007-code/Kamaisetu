@@ -53,3 +53,27 @@ None.
 4. **Device Testing:** Test on a phone and laptop in English and Hindi.
 
 COMPLETE
+
+## Phase 2 (Fixes & Enhancements)
+
+| # | Prompt | Status | Date |
+|---|--------|--------|------|
+| 15 | Stability and clear errors | passed | 2026-12-19 |
+| 16 | Simple rider experience | in progress | 2026-12-19 |
+| 17 | Shift button, odometer photo and monthly auto-update | not started | - |
+| 18 | Financial transparency | not started | - |
+| 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | not started | - |
+| 20 | Smart work decisions | not started | - |
+| 21 | AI-powered assistance | not started | - |
+| 22 | Trust and adoption | not started | - |
+| 23 | Launch readiness | not started | - |
+
+### Phase 2 Current Step
+Prompt 16: Simple rider experience — building one-question-per-screen tap-first onboarding (in under 1 minute) with popular bike picker, "I don't know" skip/estimate options, browser Hindi TTS ("Listen") & speech recognition, and plain everyday Hindi/English wording across the app.
+
+### What Changed (Prompt 15)
+- Updated `frontend/src/lib/api.ts`: reads API URL strictly from `VITE_API_BASE_URL`, retries GET requests up to 3 attempts with increasing delays (`400ms`, `800ms`, `1600ms`), and normalizes network/auth/validation/server errors into plain Hindi + English messages.
+- Updated `frontend/src/components/ui/Toast.tsx`: shows only 1 error pop-up at a time and merges identical errors.
+- Added `frontend/src/components/ConnectionBanner.tsx` inside `AppShell.tsx` (hidden on landing `/`, shown with Retry button on app screens).
+- Updated `frontend/.env.example`, `frontend/vite.config.ts`, and `README.md` (documenting local backend port `8001` when `8000` is blocked on Windows).
+- Verified with `pytest` (`33 passed`), `vitest` (`8 passed`, including `api.test.tsx`), and `vite build`.
