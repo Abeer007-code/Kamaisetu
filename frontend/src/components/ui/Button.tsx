@@ -1,54 +1,79 @@
-import { motion, type HTMLMotionProps } from "framer-motion";
-import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "profit" | "secondary" | "danger" | "ghost";
-type Size = "sm" | "md" | "lg";
+type ButtonVariant =
+  | "default"
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "ghost"
+  | "profit"
+  | "danger";
 
-interface ButtonProps extends Omit<HTMLMotionProps<"button">, "children"> {
-  variant?: Variant;
-  size?: Size;
+type ButtonSize = "default" | "sm" | "md" | "lg" | "icon" | "icon-lg";
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   icon?: ReactNode;
-  children: ReactNode;
 }
 
-const variantClasses: Record<Variant, string> = {
+const variantClasses: Record<ButtonVariant, string> = {
+  default:
+    "bg-[var(--primary)] text-[var(--primary-ink)] shadow-[0_6px_16px_rgb(var(--dark-shadow)/18%)] hover:brightness-110",
   primary:
-    "bg-[#14213D] text-white hover:bg-[#1e325c] dark:bg-[#20C997] dark:text-[#14213D] dark:hover:bg-[#1ab386]",
-  profit: "bg-[#20C997] text-[#14213D] hover:bg-[#1ab386] font-bold",
+    "bg-[var(--primary)] text-[var(--primary-ink)] font-bold shadow-[0_6px_16px_rgb(var(--dark-shadow)/18%)] hover:brightness-110",
+  profit:
+    "bg-[linear-gradient(145deg,#1e7461,#08443a)] text-white font-bold border border-[rgb(196_248_231/45%)] shadow-[inset_0_1px_1px_rgb(214_252_240/45%),0_6px_14px_rgb(19_78_64/20%)] hover:brightness-110",
   secondary:
-    "border border-slate-300 bg-white text-[#14213D] hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:bg-slate-700",
-  danger: "bg-[#E63946] text-white hover:bg-[#cf2e3a]",
-  ghost: "text-[#14213D] hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-white/10",
+    "bg-[var(--raised)] text-[var(--text)] border border-[var(--rim)] hover:bg-[var(--glass-strong)]",
+  outline:
+    "border border-[var(--line)] bg-[var(--inner)] text-[var(--text)] hover:bg-[var(--raised)]",
+  ghost:
+    "bg-transparent text-[var(--muted)] hover:bg-[var(--inner)] hover:text-[var(--text)]",
+  danger:
+    "bg-[linear-gradient(145deg,#b8452d,#7a2818)] text-white shadow-[0_6px_14px_rgb(164_60_39/24%)] hover:brightness-110",
 };
 
-const sizeClasses: Record<Size, string> = {
-  sm: "px-3 py-1.5 text-xs rounded-lg",
-  md: "px-4 py-2.5 text-sm rounded-xl min-h-[44px]",
-  lg: "px-5 py-3 text-base rounded-xl min-h-[48px]",
+const sizeClasses: Record<ButtonSize, string> = {
+  default: "h-10 px-4 py-2 text-sm rounded-xl gap-2",
+  sm: "h-8 px-3.5 py-1.5 text-xs rounded-full gap-1.5",
+  md: "h-10 px-4 py-2.5 text-sm rounded-[14px] gap-2",
+  lg: "h-11 px-5 py-3 text-sm rounded-full gap-2",
+  icon: "size-9 rounded-full p-0",
+  "icon-lg": "size-10 rounded-full p-0",
 };
 
 export function Button({
-  variant = "primary",
-  size = "md",
+  variant = "default",
+  size = "default",
   loading = false,
   icon,
   children,
-  className = "",
+  className,
   disabled,
+  type = "button",
   ...rest
 }: ButtonProps) {
   return (
-    <motion.button
-      whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.16 }}
+    <button
+      type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20C997] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={cn(
+        "inline-flex shrink-0 cursor-pointer items-center justify-center font-medium transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50",
+        variantClasses[variant],
+        sizeClasses[size],
+        className
+      )}
       {...rest}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
-      <span>{children}</span>
-    </motion.button>
+      {loading ? (
+        <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : (
+        icon
+      )}
+      {children}
+    </button>
   );
 }

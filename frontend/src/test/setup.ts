@@ -24,3 +24,11 @@ if (typeof globalThis.localStorage === "undefined" || typeof globalThis.localSto
   };
   Object.defineProperty(globalThis, "localStorage", { value: mockStorage, writable: true });
 }
+
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

@@ -1,15 +1,29 @@
 import { motion } from "framer-motion";
-import { Activity, AlertTriangle, Clock, Fuel } from "lucide-react";
+import { Activity, AlertTriangle, Clock, Fuel, Route } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Input, MoneyFigure, StatusBadge, useToast } from "../components/ui";
+import { Button } from "@/components/ui/button";
 import {
-  Button,
-  Card,
-  Input,
-  LaneDivider,
-  MoneyFigure,
-  StatusBadge,
-  useToast,
-} from "../components/ui";
+  ActionCardGrid,
+  FolderTileSection,
+  PageHeader,
+  QuickLinkSection,
+  TipsCarousel,
+  WorkspaceSection,
+} from "@/components/ui/dashboard-blocks";
+import {
+  DashboardFolderPlusIcon,
+  DashboardImagesIcon,
+  DashboardVideoIcon,
+  FigGraduationIcon,
+  FigLightbulbIcon,
+  FigPlayIcon,
+  FigSparkleIcon,
+  InspireOneIcon,
+  InspireThreeIcon,
+  InspireTwoIcon,
+} from "@/components/ui/icons";
+import { LiquidPageEntrance } from "../components/ui/liquid-glass";
 import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import { analyzeLeakSession, fetchLeaksSummary, type LeakAnalysis } from "../lib/api";
@@ -74,11 +88,8 @@ export function LeakDetectorPage({ t }: { t: TranslationKeys }) {
     if (accessToken) {
       fetchLeaksSummary(accessToken)
         .then((res) => {
-          if (res.analysis.online_minutes > 0) {
-            setAnalysis(res.analysis);
-          } else {
-            setAnalysis(computeLocalFallback());
-          }
+          if (res.analysis.online_minutes > 0) setAnalysis(res.analysis);
+          else setAnalysis(computeLocalFallback());
         })
         .catch(() => setAnalysis(computeLocalFallback()));
     } else {
@@ -137,16 +148,63 @@ export function LeakDetectorPage({ t }: { t: TranslationKeys }) {
   const emptyW = Math.max(0, 100 - activeW - waitW);
 
   return (
-    <div className="space-y-6">
-      <Card size="standard">
-        <h1 className="font-display text-2xl font-extrabold text-[#14213D] dark:text-white">
-          {t.screens.leakDetector.title}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          {t.screens.leakDetector.subtitle}
-        </p>
+    <LiquidPageEntrance
+      triggerKey="leak-detector"
+      className="mx-auto w-full max-w-6xl space-y-10 px-4 py-6 md:px-7 md:py-8"
+    >
+      <PageHeader
+        title={t.screens.leakDetector.title}
+        subtitle={t.screens.leakDetector.subtitle}
+        badge={
+          analysis ? (
+            <StatusBadge
+              status={analysis.waiting_pct > 25 ? "loss" : "caution"}
+              label={`${analysis.active_pct}% ${t.leakPage.activeLabel}`}
+            />
+          ) : undefined
+        }
+      />
 
-        <form onSubmit={handleAnalyze} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ActionCardGrid
+        items={[
+          {
+            title: t.leakPage.deadMileCost,
+            value: analysis ? (
+              <MoneyFigure paise={analysis.dead_mile_fuel_cost_paise} tone="caution" size="lg" />
+            ) : (
+              "—"
+            ),
+            description: analysis ? `${analysis.empty_return_km} km empty return fuel burn` : "Empty return fuel burn",
+            icon: DashboardFolderPlusIcon,
+            tone: "coral",
+          },
+          {
+            title: t.leakPage.opportunityCost,
+            value: analysis ? (
+              <MoneyFigure paise={analysis.opportunity_cost_paise} tone="inverse" size="lg" />
+            ) : (
+              "—"
+            ),
+            description: analysis
+              ? `${analysis.unpaid_waiting_minutes} min unpaid wait @ ${formatINR(analysis.hourly_rate_used_paise)}/hr`
+              : "Lost earnings while waiting",
+            icon: DashboardVideoIcon,
+            tone: "amber",
+          },
+          {
+            title: "Active Shift Efficiency",
+            value: analysis ? `${analysis.active_pct}%` : "—",
+            description: analysis
+              ? `${analysis.active_minutes}m active out of ${analysis.online_minutes}m online`
+              : "Active vs total online time",
+            icon: DashboardImagesIcon,
+            tone: "mint",
+          },
+        ]}
+      />
+
+      <WorkspaceSection title="Analyze Shift Leaks">
+        <form onSubmit={handleAnalyze} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Input
             label={t.leakPage.onlineMins}
             type="number"
@@ -201,115 +259,145 @@ export function LeakDetectorPage({ t }: { t: TranslationKeys }) {
             onChange={(e) => setEmptyKm(e.target.value)}
           />
           <div className="flex items-end">
-            <Button type="submit" variant="profit" className="w-full" icon={<Activity className="h-4 w-4" />}>
+            <Button type="submit" variant="profit" className="w-full rounded-full" icon={<Activity className="size-4" />}>
               {t.leakPage.analyzeBtn}
             </Button>
           </div>
         </form>
 
         {error && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#E63946]/10 p-3 text-sm text-[#E63946]">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
+          <div
+            className="mt-4 flex items-center gap-2 rounded-2xl border p-3 text-sm"
+            style={{ borderColor: "var(--coral)", background: "var(--chip)", color: "var(--bad-ink)" }}
+          >
+            <AlertTriangle className="size-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
-      </Card>
+      </WorkspaceSection>
 
       {analysis && (
-        <>
-          {/* Animated Road Timeline */}
-          <Card size="hero">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-white">
-                {t.leakPage.roadTimeline}
-              </h2>
-              <span className="text-xs text-slate-300">
-                {analysis.active_pct}% {t.leakPage.activeLabel} · {analysis.idle_pct}% Idle
+        <WorkspaceSection
+          title={t.leakPage.roadTimeline}
+          subtitle={`${analysis.active_pct}% ${t.leakPage.activeLabel} · ${analysis.idle_pct}% Idle`}
+        >
+          <div className="bg-secondary overflow-hidden rounded-2xl border p-3.5">
+            <div className="relative flex h-10 w-full overflow-hidden rounded-xl" style={{ background: "var(--grid)" }}>
+              <motion.div
+                initial={false}
+                animate={{ width: `${activeW}%` }}
+                transition={{ duration: 0.45 }}
+                className="flex items-center justify-center text-xs font-extrabold text-[#06201a]"
+                style={{ background: "var(--mint)" }}
+              >
+                {activeW > 6 ? `${analysis.active_pct}%` : ""}
+              </motion.div>
+              <motion.div
+                initial={false}
+                animate={{ width: `${waitW}%` }}
+                transition={{ duration: 0.45 }}
+                className="flex items-center justify-center text-xs font-extrabold text-[#1f1300]"
+                style={{ background: "var(--cat-4)" }}
+              >
+                {waitW > 6 ? `${analysis.waiting_pct}%` : ""}
+              </motion.div>
+              <motion.div
+                initial={false}
+                animate={{ width: `${emptyW}%` }}
+                transition={{ duration: 0.45 }}
+                className="flex items-center justify-center text-xs font-extrabold text-white"
+                style={{ background: "var(--coral)" }}
+              >
+                {emptyW > 6 ? `${Math.round(emptyW * 10) / 10}%` : ""}
+              </motion.div>
+            </div>
+            <div className="text-muted-foreground mt-3 flex flex-wrap gap-4 text-xs">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-[var(--mint)]" />
+                {t.leakPage.activeLabel} ({analysis.active_minutes}m)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-[var(--cat-4)]" />
+                {t.leakPage.waitLabel} ({analysis.unpaid_waiting_minutes}m)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-[var(--coral)]" />
+                {t.leakPage.emptyLabel} ({analysis.travel_without_order_minutes}m)
               </span>
             </div>
-
-            <div className="mt-4 overflow-hidden rounded-xl border border-white/20 bg-slate-900/90 p-2.5">
-              <div className="relative flex h-10 w-full overflow-hidden rounded-lg bg-slate-800">
-                <motion.div
-                  initial={false}
-                  animate={{ width: `${activeW}%` }}
-                  transition={{ duration: 0.4 }}
-                  className="flex items-center justify-center bg-[#20C997] text-xs font-extrabold text-[#14213D]"
-                >
-                  {activeW > 6 ? `${analysis.active_pct}%` : ""}
-                </motion.div>
-                <motion.div
-                  initial={false}
-                  animate={{ width: `${waitW}%` }}
-                  transition={{ duration: 0.4 }}
-                  className="flex items-center justify-center bg-[#F4A261] text-xs font-extrabold text-[#14213D]"
-                >
-                  {waitW > 6 ? `${analysis.waiting_pct}%` : ""}
-                </motion.div>
-                <motion.div
-                  initial={false}
-                  animate={{ width: `${emptyW}%` }}
-                  transition={{ duration: 0.4 }}
-                  className="flex items-center justify-center bg-[#E63946] text-xs font-extrabold text-white"
-                >
-                  {emptyW > 6 ? `${Math.round(emptyW * 10) / 10}%` : ""}
-                </motion.div>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#20C997]" />
-                  {t.leakPage.activeLabel} ({analysis.active_minutes}m)
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#F4A261]" />
-                  {t.leakPage.waitLabel} ({analysis.unpaid_waiting_minutes}m)
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E63946]" />
-                  {t.leakPage.emptyLabel} ({analysis.travel_without_order_minutes}m)
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-xl bg-white/10 p-4">
-                <div className="flex items-center gap-2 text-xs text-[#F4A261]">
-                  <Fuel className="h-4 w-4" />
-                  <span>{t.leakPage.deadMileCost}</span>
-                </div>
-                <MoneyFigure paise={analysis.dead_mile_fuel_cost_paise} tone="caution" size="lg" />
-              </div>
-              <div className="rounded-xl bg-white/10 p-4">
-                <div className="flex items-center gap-2 text-xs text-slate-300">
-                  <Clock className="h-4 w-4" />
-                  <span>{t.leakPage.opportunityCost}</span>
-                </div>
-                <MoneyFigure paise={analysis.opportunity_cost_paise} tone="inverse" size="lg" />
-                <div className="mt-1 text-[11px] text-slate-300">
-                  {analysis.hourly_rate_source === "historical"
-                    ? t.leakPage.rateNoteHistorical
-                    : t.leakPage.rateNoteAssumed}{" "}
-                  ({formatINR(analysis.hourly_rate_used_paise)}/hr)
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          {/* Computed Insights */}
-          <Card size="receipt">
-            <h2 className="font-display text-lg font-bold">{t.leakPage.insightsTitle}</h2>
-            <LaneDivider />
-            <ul className="space-y-2 text-sm">
-              {analysis.insights.map((msg, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <StatusBadge status="caution" label={`#${idx + 1}`} />
-                  <span className="pt-0.5">{msg}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </>
+          </div>
+        </WorkspaceSection>
       )}
-    </div>
+
+      <TipsCarousel
+        title="Stop Profit Leaks"
+        subtitle="Practical shift tweaks that add ₹150–₹250 daily back to your pocket"
+        items={[
+          {
+            title: "Cap slow restaurant waits",
+            description: "Track kitchen wait hotspots and avoid low-prep outlets at peak hours",
+            tag: "Wait Time",
+            tone: "amber",
+            icon: Clock,
+          },
+          {
+            title: "Stage near dense clusters",
+            description: "Wait between zones with multiple pickups to cut empty return km",
+            tag: "Dead Miles",
+            tone: "coral",
+            icon: Route,
+            to: "/heatmap",
+          },
+          {
+            title: "Evaluate every long order",
+            description: "Use 3-Second Order Check before accepting outskirts drops",
+            tag: "Order Check",
+            tone: "wave",
+            icon: Fuel,
+            to: "/order-check",
+          },
+        ]}
+      />
+
+      {analysis && (
+        <div className="flex flex-col gap-8 lg:flex-row">
+          <FolderTileSection
+            title="Shift Time Breakdown"
+            items={[
+              {
+                label: t.leakPage.activeLabel,
+                value: `${analysis.active_minutes} min (${analysis.active_pct}%)`,
+                icon: FigGraduationIcon,
+              },
+              {
+                label: t.leakPage.waitLabel,
+                value: `${analysis.unpaid_waiting_minutes} min (${analysis.waiting_pct}%)`,
+                icon: FigLightbulbIcon,
+              },
+              {
+                label: t.leakPage.emptyReturnKm,
+                value: `${analysis.empty_return_km} km`,
+                icon: FigPlayIcon,
+              },
+              {
+                label: "Hourly Baseline",
+                value: `${formatINR(analysis.hourly_rate_used_paise)}/hr`,
+                icon: FigSparkleIcon,
+              },
+            ]}
+          />
+
+          <QuickLinkSection
+            title={t.leakPage.insightsTitle}
+            items={analysis.insights.map((msg, idx) => ({
+              title: `Leak Insight #${idx + 1}`,
+              subtitle: msg,
+              icon: idx % 3 === 0 ? InspireOneIcon : idx % 3 === 1 ? InspireTwoIcon : InspireThreeIcon,
+              to: idx === 0 ? "/heatmap" : idx === 1 ? "/order-check" : "/ev-simulator",
+            }))}
+          />
+        </div>
+      )}
+    </LiquidPageEntrance>
   );
 }

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConnectionBanner } from "../components/ConnectionBanner";
-import { ToastProvider, useToast } from "../components/ui/Toast";
+import { ToastProvider, useToast } from "../components/ui";
 import {
   FRIENDLY_CONFIG_ERROR,
   FRIENDLY_CONNECTION_ERROR,

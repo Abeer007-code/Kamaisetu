@@ -6,21 +6,43 @@ import {
   Edit3,
   Plus,
   RotateCcw,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import {
-  Button,
-  Card,
   EmptyState,
   Input,
-  LaneDivider,
   MoneyFigure,
   Select,
   StatusBadge,
   useToast,
 } from "../components/ui";
+import { Button } from "@/components/ui/button";
+import {
+  ActionCardGrid,
+  FolderTileSection,
+  PageHeader,
+  QuickLinkSection,
+  TipsCarousel,
+  WorkspaceSection,
+} from "@/components/ui/dashboard-blocks";
+import {
+  DashboardFolderPlusIcon,
+  DashboardImagesIcon,
+  DashboardVideoIcon,
+  FigGraduationIcon,
+  FigLightbulbIcon,
+  FigPlayIcon,
+  FigSparkleIcon,
+  InspireFourIcon,
+  InspireOneIcon,
+  InspireThreeIcon,
+  InspireTwoIcon,
+} from "@/components/ui/icons";
+import { LiquidPageEntrance, LiquidSparkline } from "../components/ui/liquid-glass";
 import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import {
@@ -75,7 +97,6 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
   const [review, setReview] = useState<ReviewState | null>(null);
   const [lastDeleted, setLastDeleted] = useState<EarningRecord | null>(null);
 
-  // Manual / Edit form state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [platform, setPlatform] = useState<PlatformSlug>("zomato");
   const [recordDate, setRecordDate] = useState(TODAY_ISO);
@@ -147,7 +168,6 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
           keepImage: false,
         });
       } else {
-        // Local preview when not signed in
         const dup = records.some((r) => r.notes.includes(file.name));
         setReview({
           screenshotId: `local-${Date.now()}`,
@@ -363,10 +383,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
         // fallback
       }
     }
-    persistLocal([
-      { ...rec, id: `local-${Date.now()}`, source: "manual" },
-      ...records,
-    ]);
+    persistLocal([{ ...rec, id: `local-${Date.now()}`, source: "manual" }, ...records]);
     showToast(t.earningsPage.savedToast, "success");
   };
 
@@ -401,6 +418,14 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
     return { daily, weekly, monthly, byPlatform };
   }, [filtered]);
 
+  const sparkValues = useMemo(
+    () =>
+      filtered.length >= 2
+        ? filtered.slice(0, 7).reverse().map((r) => r.gross_paise / 100)
+        : [520, 740, 680, 940],
+    [filtered]
+  );
+
   const sourceLabel = (s: EarningSource) =>
     s === "ocr"
       ? t.earningsPage.sourceOcr
@@ -411,40 +436,23 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
   const isLowConf = (key: string) => (review?.confidence[key] ?? 1) < 0.65;
 
   return (
-    <div className="space-y-6">
-      {!accessToken && (
-        <div className="rounded-xl border border-[#F4A261]/50 bg-[#F4A261]/15 p-3 text-xs font-medium text-[#14213D] dark:text-slate-100">
-          {t.earningsPage.localModeNotice}
-        </div>
-      )}
-
-      {/* Totals Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card size="metric">
-          <MoneyFigure paise={totals.daily} tone="profit" size="lg" label={t.earningsPage.dailyTotal} />
-        </Card>
-        <Card size="metric">
-          <MoneyFigure paise={totals.weekly} tone="default" size="lg" label={t.earningsPage.weeklyTotal} />
-        </Card>
-        <Card size="metric">
-          <MoneyFigure paise={totals.monthly} tone="default" size="lg" label={t.earningsPage.monthlyTotal} />
-        </Card>
-      </div>
-
-      {/* OCR Screenshot Upload */}
-      <Card size="standard">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display flex items-center gap-2 text-xl font-bold">
-              <Camera className="h-5 w-5 text-[#20C997]" />
-              <span>{t.earningsPage.uploadTitle}</span>
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {t.earningsPage.uploadHint}
-            </p>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#14213D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1e325c] dark:bg-[#20C997] dark:text-[#14213D]">
-            <Upload className="h-4 w-4" />
+    <LiquidPageEntrance
+      triggerKey="earnings"
+      className="mx-auto w-full max-w-6xl space-y-10 px-4 py-6 md:px-7 md:py-8"
+    >
+      <PageHeader
+        title={t.screens.earnings.title}
+        subtitle={t.screens.earnings.subtitle}
+        badge={
+          !accessToken ? (
+            <StatusBadge status="caution" label={t.earningsPage.localModeNotice} />
+          ) : (
+            <StatusBadge status="profit" label={`${records.length} Payouts Logged`} />
+          )
+        }
+        actions={
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-b from-[color-mix(in_srgb,var(--cat-1)_88%,#fff)] to-[var(--cat-1)] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">
+            <Upload className="size-3.5" />
             <span>{t.earningsPage.chooseFile}</span>
             <input
               type="file"
@@ -453,45 +461,102 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
               className="hidden"
             />
           </label>
-        </div>
+        }
+      />
 
+      <ActionCardGrid
+        items={[
+          {
+            title: t.earningsPage.dailyTotal,
+            value: <MoneyFigure paise={totals.daily} tone="profit" size="lg" />,
+            description: <LiquidSparkline values={sparkValues} color="var(--mint)" className="mt-1" />,
+            icon: DashboardFolderPlusIcon,
+            tone: "mint",
+          },
+          {
+            title: t.earningsPage.weeklyTotal,
+            value: <MoneyFigure paise={totals.weekly} tone="default" size="lg" />,
+            description: <LiquidSparkline values={sparkValues} color="var(--cat-1)" className="mt-1" />,
+            icon: DashboardVideoIcon,
+            tone: "wave",
+          },
+          {
+            title: t.earningsPage.monthlyTotal,
+            value: <MoneyFigure paise={totals.monthly} tone="default" size="lg" />,
+            description: <LiquidSparkline values={sparkValues} color="var(--cat-3)" className="mt-1" />,
+            icon: DashboardImagesIcon,
+            tone: "sky",
+          },
+        ]}
+      />
+
+      <WorkspaceSection
+        title={
+          <span className="flex items-center gap-2">
+            <Camera className="size-5 text-[var(--mint)]" />
+            <span>{t.earningsPage.uploadTitle}</span>
+          </span>
+        }
+        subtitle={t.earningsPage.uploadHint}
+        actions={
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-secondary border px-4 py-2 text-xs font-semibold transition hover:brightness-105">
+            <Upload className="size-3.5" />
+            <span>{t.earningsPage.chooseFile}</span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </label>
+        }
+      >
         {scanning && (
-          <div className="relative mt-4 overflow-hidden rounded-xl border border-[#20C997] bg-slate-900/90 p-8 text-center text-white">
+          <div
+            className="relative overflow-hidden rounded-2xl border p-8 text-center"
+            style={{ borderColor: "var(--mint)", background: "var(--glass-strong)" }}
+          >
             <motion.div
               animate={{ y: [0, 90, 0] }}
               transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-              className="pointer-events-none absolute inset-x-0 top-2 h-1 bg-gradient-to-r from-transparent via-[#20C997] to-transparent shadow-[0_0_12px_#20C997]"
+              className="pointer-events-none absolute inset-x-0 top-2 h-1 bg-gradient-to-r from-transparent via-[var(--mint)] to-transparent shadow-[0_0_14px_var(--mint)]"
             />
-            <p className="font-semibold text-[#20C997]">{t.earningsPage.scanning}</p>
+            <p className="font-semibold text-[var(--mint)]">{t.earningsPage.scanning}</p>
           </div>
         )}
 
         {review && !scanning && (
-          <div className="mt-5 space-y-4">
+          <div className="space-y-4">
             {review.isDuplicate && (
-              <div className="flex items-center gap-2 rounded-xl border border-[#E63946]/40 bg-[#E63946]/10 p-3 text-sm font-semibold text-[#E63946]">
-                <AlertTriangle className="h-5 w-5 shrink-0" />
+              <div
+                className="flex items-center gap-2 rounded-2xl border p-3 text-sm font-semibold"
+                style={{ borderColor: "var(--coral)", background: "var(--chip)", color: "var(--bad-ink)" }}
+              >
+                <AlertTriangle className="size-5 shrink-0" />
                 <span>
                   {t.earningsPage.duplicateWarning} ({review.duplicateReasons.join(", ")})
                 </span>
               </div>
             )}
 
-            <div className="rounded-xl bg-[#F4A261]/15 p-3 text-xs font-semibold text-[#9a4d0e] dark:text-[#F4A261]">
+            <div
+              className="rounded-2xl border p-3 text-xs font-semibold"
+              style={{ borderColor: "var(--cat-4)", background: "var(--chip)", color: "var(--cat-4)" }}
+            >
               {t.earningsPage.lowConfHint}
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+              <div className="bg-secondary overflow-hidden rounded-2xl border p-2">
                 <img
                   src={review.previewUrl}
                   alt="Uploaded payout screenshot"
-                  className="max-h-96 w-full object-contain"
+                  className="max-h-96 w-full rounded-xl object-contain"
                 />
               </div>
 
               <form onSubmit={handleConfirmOcr} className="space-y-3">
-                <div className={isLowConf("platform_slug") ? "rounded-xl ring-2 ring-[#F4A261] p-1" : ""}>
+                <div className={isLowConf("platform_slug") ? "rounded-2xl p-1 ring-2 ring-[var(--cat-4)]" : ""}>
                   <Select
                     label={`${t.earningsPage.platform} (${Math.round((review.confidence.platform_slug ?? 0.5) * 100)}%)`}
                     value={review.platform_slug}
@@ -511,7 +576,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
                   </Select>
                 </div>
 
-                <div className={isLowConf("record_date") ? "rounded-xl ring-2 ring-[#F4A261] p-1" : ""}>
+                <div className={isLowConf("record_date") ? "rounded-2xl p-1 ring-2 ring-[var(--cat-4)]" : ""}>
                   <Input
                     label={`${t.earningsPage.date} (${Math.round((review.confidence.record_date ?? 0.5) * 100)}%)`}
                     type="date"
@@ -523,7 +588,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
                   />
                 </div>
 
-                <div className={isLowConf("gross_paise") ? "rounded-xl ring-2 ring-[#F4A261] p-1" : ""}>
+                <div className={isLowConf("gross_paise") ? "rounded-2xl p-1 ring-2 ring-[var(--cat-4)]" : ""}>
                   <Input
                     label={`${t.earningsPage.gross} (${Math.round((review.confidence.gross_paise ?? 0.5) * 100)}%)`}
                     type="number"
@@ -557,22 +622,24 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <label className="text-muted-foreground flex items-center gap-2 text-xs">
                   <input
                     type="checkbox"
                     checked={review.keepImage}
                     onChange={(e) => setReview({ ...review, keepImage: e.target.checked })}
+                    className="accent-[var(--mint)]"
                   />
                   <span>{t.earningsPage.keepImage}</span>
                 </label>
 
                 <div className="flex flex-wrap gap-2 pt-2">
-                  <Button type="submit" variant="profit">
+                  <Button type="submit" variant="profit" className="rounded-full">
                     {t.earningsPage.confirmSave}
                   </Button>
                   <Button
                     type="button"
                     variant="secondary"
+                    className="rounded-full"
                     onClick={() => {
                       URL.revokeObjectURL(review.previewUrl);
                       setReview(null);
@@ -585,12 +652,19 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
             </div>
           </div>
         )}
-      </Card>
 
-      {/* Manual Entry / Edit */}
-      <Card size="standard">
-        <h2 className="font-display text-xl font-bold">{t.earningsPage.manualTitle}</h2>
-        <form onSubmit={handleManualSubmit} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {!scanning && !review && (
+          <div className="bg-secondary flex flex-col items-start justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center">
+            <p className="text-muted-foreground text-xs">
+              Screenshots are parsed privately—low-confidence fields are highlighted in amber for quick review.
+            </p>
+            <StatusBadge status="neutral" label="PNG / JPG / WEBP · Max 8 MB" />
+          </div>
+        )}
+      </WorkspaceSection>
+
+      <WorkspaceSection title={t.earningsPage.manualTitle}>
+        <form onSubmit={handleManualSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Select
             label={t.earningsPage.platform}
             value={platform}
@@ -638,14 +712,21 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
             value={orders}
             onChange={(e) => setOrders(e.target.value)}
           />
-          <div className="sm:col-span-3 flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" loading={submitting} icon={<Plus className="h-4 w-4" />}>
+          <div className="flex flex-wrap gap-2 pt-1 sm:col-span-3">
+            <Button
+              type="submit"
+              variant="primary"
+              className="rounded-full"
+              loading={submitting}
+              icon={<Plus className="size-4" />}
+            >
               {editingId ? t.earningsPage.updateManual : t.earningsPage.saveManual}
             </Button>
             {editingId && (
               <Button
                 type="button"
                 variant="secondary"
+                className="rounded-full"
                 onClick={() => {
                   setEditingId(null);
                   setGrossRupees("");
@@ -656,46 +737,72 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
             )}
           </div>
         </form>
-      </Card>
+      </WorkspaceSection>
 
-      {/* Platform Breakdown */}
-      {Object.keys(totals.byPlatform).length > 0 && (
-        <Card size="standard">
-          <h3 className="font-display text-lg font-bold">{t.earningsPage.platformBreakdown}</h3>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {Object.entries(totals.byPlatform).map(([slug, paise]) => (
-              <div key={slug} className="rounded-xl bg-[#F4F6F8] p-3 dark:bg-slate-800">
-                <div className="text-xs font-semibold uppercase text-slate-500">{slug}</div>
-                <div className="font-display text-lg font-bold text-[#14213D] dark:text-white">
-                  {formatINR(paise)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      <TipsCarousel
+        title="OCR & Payout Tips"
+        subtitle="Keep multi-app earnings accurate for loan statements and profit tracking"
+        items={[
+          {
+            title: "Auto-discard screenshots",
+            description: "Uncheck Keep Image to delete raw screenshots right after OCR",
+            tag: "Privacy First",
+            tone: "mint",
+            icon: ShieldCheck,
+          },
+          {
+            title: "Duplicate guard active",
+            description: "KamaiSetu warns before saving the same daily summary twice",
+            tag: "Smart Check",
+            tone: "amber",
+            icon: AlertTriangle,
+          },
+          {
+            title: "Separate surge & bonuses",
+            description: "Track base pay vs incentives to spot reliable weekday earnings",
+            tag: "Analytics",
+            tone: "wave",
+            icon: Sparkles,
+            to: "/dashboard",
+          },
+          {
+            title: "Pair with fuel logs",
+            description: "Log petrol or EV charging alongside payouts for true profit",
+            tag: "Expenses",
+            tone: "coral",
+            icon: Camera,
+            to: "/expenses",
+          },
+        ]}
+      />
 
-      {/* Undo Banner */}
       {lastDeleted && (
-        <div className="flex items-center justify-between rounded-xl border border-[#F4A261] bg-[#F4A261]/15 px-4 py-2.5 text-sm">
+        <div
+          className="glass flex items-center justify-between rounded-2xl border px-4 py-3 text-sm"
+          style={{ borderColor: "var(--cat-4)" }}
+        >
           <span>
             {t.earningsPage.deletedToast} ({lastDeleted.platform_slug} · {formatINR(lastDeleted.gross_paise)})
           </span>
-          <Button variant="secondary" size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => void handleUndoDelete()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RotateCcw className="size-3.5" />}
+            onClick={() => void handleUndoDelete()}
+          >
             {t.earningsPage.undoBtn}
           </Button>
         </div>
       )}
 
-      {/* History & Filters */}
-      <Card size="receipt">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-bold">{t.earningsPage.historyTitle}</h2>
+      <WorkspaceSection
+        title={t.earningsPage.historyTitle}
+        actions={
           <div className="flex flex-wrap gap-2">
             <select
               value={filterPlatform}
               onChange={(e) => setFilterPlatform(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900"
+              className="ixd-select !w-auto !py-1.5 !text-xs"
             >
               <option value="all">{t.earningsPage.filterPlatform}</option>
               {PLATFORMS.map((p) => (
@@ -707,7 +814,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
             <select
               value={filterSource}
               onChange={(e) => setFilterSource(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900"
+              className="ixd-select !w-auto !py-1.5 !text-xs"
             >
               <option value="all">{t.earningsPage.filterSource}</option>
               <option value="ocr">{t.earningsPage.sourceOcr}</option>
@@ -715,31 +822,29 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
               <option value="edited">{t.earningsPage.sourceEdited}</option>
             </select>
           </div>
-        </div>
-
-        <LaneDivider />
-
+        }
+      >
         {filtered.length === 0 ? (
           <EmptyState title={t.common.emptyTitle} description={t.common.emptyDesc} />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {filtered.map((rec) => (
               <div
                 key={rec.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+                className="bg-secondary flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-base font-bold uppercase">
-                      {rec.platform_slug}
-                    </span>
+                    <span className="text-base font-semibold uppercase">{rec.platform_slug}</span>
                     <StatusBadge
                       status={rec.source === "ocr" ? "profit" : rec.source === "edited" ? "caution" : "neutral"}
                       label={sourceLabel(rec.source)}
                     />
-                    <span className="text-xs text-slate-500">{formatDateIST(rec.record_date)}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {formatDateIST(rec.record_date)}
+                    </span>
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="text-muted-foreground mt-1 text-xs">
                     {rec.completed_orders} orders · Incentives {formatINR(rec.incentives_paise)}
                   </div>
                 </div>
@@ -762,7 +867,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
                         setNotes(rec.notes);
                       }}
                     >
-                      <Edit3 className="h-4 w-4" />
+                      <Edit3 className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -770,7 +875,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
                       aria-label={t.earningsPage.dupBtn}
                       onClick={() => void handleDuplicate(rec)}
                     >
-                      <Copy className="h-4 w-4" />
+                      <Copy className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -778,7 +883,7 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
                       aria-label={t.earningsPage.delBtn}
                       onClick={() => void handleDelete(rec)}
                     >
-                      <Trash2 className="h-4 w-4 text-[#E63946]" />
+                      <Trash2 className="size-4 text-[var(--coral)]" />
                     </Button>
                   </div>
                 </div>
@@ -786,7 +891,66 @@ export function EarningsPage({ t }: { t: TranslationKeys }) {
             ))}
           </div>
         )}
-      </Card>
-    </div>
+      </WorkspaceSection>
+
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <FolderTileSection
+          title={t.earningsPage.platformBreakdown}
+          items={
+            Object.keys(totals.byPlatform).length > 0
+              ? Object.entries(totals.byPlatform)
+                  .slice(0, 4)
+                  .map(([slug, paise], i) => ({
+                    label: slug.toUpperCase(),
+                    value: formatINR(paise),
+                    icon:
+                      i === 0
+                        ? FigGraduationIcon
+                        : i === 1
+                          ? FigLightbulbIcon
+                          : i === 2
+                            ? FigPlayIcon
+                            : FigSparkleIcon,
+                  }))
+              : [
+                  { label: "Zomato", value: "₹0", icon: FigGraduationIcon },
+                  { label: "Swiggy", value: "₹0", icon: FigLightbulbIcon },
+                  { label: "Blinkit", value: "₹0", icon: FigPlayIcon },
+                  { label: "Zepto", value: "₹0", icon: FigSparkleIcon },
+                ]
+          }
+        />
+
+        <QuickLinkSection
+          title="Continue Profit Workflow"
+          items={[
+            {
+              title: "Log Fuel & Daily Expenses",
+              subtitle: "Deduct actual petrol, charging & maintenance spend",
+              icon: InspireOneIcon,
+              to: "/expenses",
+            },
+            {
+              title: "View Profit Dashboard",
+              subtitle: "Compare gross vs expenses vs operating profit",
+              icon: InspireTwoIcon,
+              to: "/dashboard",
+            },
+            {
+              title: "Download Monthly Report",
+              subtitle: "Generate verified PDF income summary",
+              icon: InspireThreeIcon,
+              to: "/reports",
+            },
+            {
+              title: "Ask AI Assistant",
+              subtitle: "Check which platform pays you highest net hourly",
+              icon: InspireFourIcon,
+              to: "/assistant",
+            },
+          ]}
+        />
+      </div>
+    </LiquidPageEntrance>
   );
 }

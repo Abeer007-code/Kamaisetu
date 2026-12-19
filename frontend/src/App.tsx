@@ -1,13 +1,15 @@
 import { MotionConfig } from "framer-motion";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import { AppShell } from "./components/AppShell";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { LiquidShell } from "./components/LiquidShell";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Card, Skeleton, ToastProvider } from "./components/ui";
+import GlassyDashboardDemo from "./components/ui/glassy-dashboard-demo";
+import { InsightsDashboard } from "./components/ui/liquid-glass-insights-dashboard";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AuthProvider } from "./context/AuthContext";
-import { ThemeProvider } from "./context/ThemeContext";
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import { SUPPORTED_LANGUAGES, getTranslations, type SupportedLang } from "./i18n";
 import {
   ForgotPasswordPage,
@@ -17,7 +19,7 @@ import {
 } from "./pages/AuthPages";
 import { EarningsPage } from "./pages/EarningsPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
-import { LandingScreen } from "./pages/ModuleScreens";
+import { LandingScreen } from "./pages/LandingScreen";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { OrderCheckPage } from "./pages/OrderCheckPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -73,6 +75,7 @@ function detectDefaultLang(): SupportedLang {
 
 export function AppContent() {
   const [lang, setLang] = useState<SupportedLang>(detectDefaultLang);
+  const { theme } = useTheme();
   const t = getTranslations(lang);
   const location = useLocation();
 
@@ -90,14 +93,15 @@ export function AppContent() {
   };
 
   return (
-    <AppShell
-      t={t}
-      lang={lang}
-      onSelectLang={handleSetLang}
-    >
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<LandingScreen t={t} lang={lang} onSelectLang={handleSetLang} />} />
+    <Routes>
+      <Route path="/glassy-dashboard" element={<GlassyDashboardDemo />} />
+      <Route
+        path="*"
+        element={
+          <LiquidShell t={t} lang={lang} onSelectLang={handleSetLang}>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<LandingScreen t={t} lang={lang} onSelectLang={handleSetLang} />} />
           <Route path="/login" element={<LoginPage t={t} />} />
           <Route path="/register" element={<RegisterPage t={t} />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage t={t} />} />
@@ -137,12 +141,23 @@ export function AppContent() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/insights"
+            element={
+              <div className="-mx-5 -mt-4 overflow-hidden rounded-[28px]">
+                <InsightsDashboard theme={theme} brand="KamaiSetu Insights" />
+              </div>
+            }
+          />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
-    </AppShell>
+              </Routes>
+            </Suspense>
+          </LiquidShell>
+        }
+      />
+    </Routes>
   );
 }
 
