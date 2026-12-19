@@ -39,6 +39,7 @@ export function ExpensesPage({ t }: { t: TranslationKeys }) {
   const [category, setCategory] = useState<ExpenseCategory>("fuel");
   const [expenseDate, setExpenseDate] = useState(TODAY_ISO);
   const [amountRupees, setAmountRupees] = useState("");
+  const [litres, setLitres] = useState("");
   const [notes, setNotes] = useState("");
   const [lastDeletedExp, setLastDeletedExp] = useState<ExpenseRecord | null>(null);
 
@@ -109,6 +110,7 @@ export function ExpensesPage({ t }: { t: TranslationKeys }) {
             expense_date: expenseDate,
             category,
             amount_paise: amountPaise,
+            litres: category === "fuel" ? Number(litres) || 0 : 0,
             notes,
           });
           setExpenses((prev) => prev.map((x) => (x.id === editingId ? res.record : x)));
@@ -127,6 +129,7 @@ export function ExpensesPage({ t }: { t: TranslationKeys }) {
           expense_date: expenseDate,
           category,
           amount_paise: amountPaise,
+          litres: category === "fuel" ? Number(litres) || 0 : 0,
           notes,
         });
         setExpenses((prev) => [res.record, ...prev]);
@@ -143,6 +146,7 @@ export function ExpensesPage({ t }: { t: TranslationKeys }) {
         ]);
       }
       setAmountRupees("");
+      setLitres("");
       setNotes("");
       showToast(t.earningsPage.savedToast, "success");
     } catch (err) {
@@ -256,6 +260,16 @@ export function ExpensesPage({ t }: { t: TranslationKeys }) {
             onChange={(e) => setAmountRupees(e.target.value)}
             required
           />
+          {category === "fuel" && (
+            <Input
+              label={t.shiftCard.litresLabel}
+              type="number"
+              step="0.1"
+              min="0"
+              value={litres}
+              onChange={(e) => setLitres(e.target.value)}
+            />
+          )}
           <Input
             label={t.expensesPage.notes}
             value={notes}
@@ -411,6 +425,7 @@ export function ExpensesPage({ t }: { t: TranslationKeys }) {
                   <span className="ml-3 text-xs text-slate-500">
                     Online {(s.online_minutes / 60).toFixed(1)}h · Active{" "}
                     {(s.active_minutes / 60).toFixed(1)}h · {s.work_km} km
+                    {s.distance_source ? ` (${s.distance_source})` : ""}
                   </span>
                 </div>
                 <Button

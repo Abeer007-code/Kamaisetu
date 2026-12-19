@@ -191,8 +191,39 @@ class LocalRepository:
                 );
                 CREATE INDEX IF NOT EXISTS idx_zone_contrib_lookup
                     ON zone_contributions(city, zone_code, time_slot, platform_slug, vehicle_type);
+
+                CREATE TABLE IF NOT EXISTS active_shifts (
+                    user_id TEXT PRIMARY KEY,
+                    session_date TEXT NOT NULL,
+                    start_time_ist TEXT NOT NULL,
+                    odometer_start INTEGER,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS vehicle_snapshots (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    effective_month TEXT NOT NULL,
+                    snapshot_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_snapshots_user_month
+                    ON vehicle_snapshots(user_id, effective_month DESC);
                 """
             )
+            # Safe schema upgrades for existing local SQLite DBs
+            for alter_sql in (
+                "ALTER TABLE expense_records ADD COLUMN litres REAL NOT NULL DEFAULT 0",
+                "ALTER TABLE working_sessions ADD COLUMN distance_source TEXT NOT NULL DEFAULT 'estimated'",
+                "ALTER TABLE working_sessions ADD COLUMN start_time_ist TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE working_sessions ADD COLUMN end_time_ist TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE working_sessions ADD COLUMN odometer_start INTEGER",
+                "ALTER TABLE working_sessions ADD COLUMN odometer_end INTEGER",
+            ):
+                try:
+                    conn.execute(alter_sql)
+                except sqlite3.OperationalError:
+                    pass
             for slug, name, sort_order in DEFAULT_PLATFORMS:
                 conn.execute(
                     """
@@ -556,8 +587,8 @@ class LocalRepository:
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO expense_records (id, user_id, expense_date, category, amount_paise, notes, is_demo, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO expense_records (id, user_id, expense_date, category, amount_paise, litres, notes, is_demo, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     eid,
@@ -565,6 +596,7 @@ class LocalRepository:
                     data["expense_date"],
                     data["category"],
                     data["amount_paise"],
+                    float(data.get("litres", 0.0) or 0.0),
                     data.get("notes", ""),
                     int(data.get("is_demo", False)),
                     now,
@@ -622,12 +654,14 @@ class LocalRepository:
 
     @staticmethod
     def _row_to_expense(row: sqlite3.Row) -> dict[str, Any]:
+        keys = row.keys()
         return {
             "id": row["id"],
             "user_id": row["user_id"],
             "expense_date": row["expense_date"],
             "category": row["category"],
             "amount_paise": row["amount_paise"],
+            "litres": float(row["litres"]) if "litres" in keys and row["litres"] is not None else 0.0,
             "notes": row["notes"],
             "is_demo": bool(row["is_demo"]),
             "created_at": row["created_at"],
@@ -644,8 +678,9 @@ class LocalRepository:
                 INSERT INTO working_sessions (
                     id, user_id, session_date, online_minutes, active_minutes,
                     restaurant_wait_minutes, dark_store_wait_minutes, travel_without_order_minutes,
-                    work_km, empty_return_km, is_demo, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    work_km, empty_return_km, distance_source, start_time_ist, end_time_ist,
+                    odometer_start, odometer_end, is_demo, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     sid,
@@ -658,6 +693,11 @@ class LocalRepository:
                     data.get("travel_without_order_minutes", 0),
                     data.get("work_km", 0.0),
                     data.get("empty_return_km", 0.0),
+                    data.get("distance_source", "estimated"),
+                    data.get("start_time_ist", ""),
+                    data.get("end_time_ist", ""),
+                    data.get("odometer_start"),
+                    data.get("odometer_end"),
                     int(data.get("is_demo", False)),
                     now,
                     now,
@@ -691,6 +731,7 @@ class LocalRepository:
 
     @staticmethod
     def _row_to_session(row: sqlite3.Row) -> dict[str, Any]:
+        keys = row.keys()
         return {
             "id": row["id"],
             "user_id": row["user_id"],
@@ -702,6 +743,11 @@ class LocalRepository:
             "travel_without_order_minutes": row["travel_without_order_minutes"],
             "work_km": row["work_km"],
             "empty_return_km": row["empty_return_km"],
+            "distance_source": row["distance_source"] if "distance_source" in keys else "estimated",
+            "start_time_ist": row["start_time_ist"] if "start_time_ist" in keys else "",
+            "end_time_ist": row["end_time_ist"] if "end_time_ist" in keys else "",
+            "odometer_start": row["odometer_start"] if "odometer_start" in keys else None,
+            "odometer_end": row["odometer_end"] if "odometer_end" in keys else None,
             "is_demo": bool(row["is_demo"]),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
@@ -905,7 +951,88 @@ class LocalRepository:
             for tbl in tables:
                 cur = conn.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (user_id,))
                 total_deleted += cur.rowcount
+            conn.execute("DELETE FROM active_shifts WHERE user_id = ?", (user_id,))
+            conn.execute("DELETE FROM vehicle_snapshots WHERE user_id = ?", (user_id,))
         return total_deleted
+
+    # --- Active Shifts & Monthly Snapshots (Prompt 17) ---
+    def get_active_shift(self, user_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM active_shifts WHERE user_id = ?", (user_id,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def start_active_shift(
+        self, user_id: str, session_date: str, start_time_ist: str, odometer_start: int | None
+    ) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO active_shifts (user_id, session_date, start_time_ist, odometer_start, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    session_date = excluded.session_date,
+                    start_time_ist = excluded.start_time_ist,
+                    odometer_start = excluded.odometer_start,
+                    created_at = excluded.created_at
+                """,
+                (user_id, session_date, start_time_ist, odometer_start, now),
+            )
+        return self.get_active_shift(user_id)  # type: ignore[return-value]
+
+    def clear_active_shift(self, user_id: str) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM active_shifts WHERE user_id = ?", (user_id,))
+
+    def update_session_times(
+        self, user_id: str, session_id: str, start_time_ist: str, end_time_ist: str, online_minutes: int, session_date: str
+    ) -> dict[str, Any] | None:
+        if self.get_session(user_id, session_id) is None:
+            return None
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE working_sessions
+                SET session_date = ?, start_time_ist = ?, end_time_ist = ?, online_minutes = ?, updated_at = ?
+                WHERE id = ? AND user_id = ?
+                """,
+                (session_date, start_time_ist, end_time_ist, online_minutes, now, session_id, user_id),
+            )
+        return self.get_session(user_id, session_id)
+
+    def save_vehicle_snapshot(self, user_id: str, effective_month: str, snapshot: dict[str, Any]) -> dict[str, Any]:
+        import json
+        sid = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO vehicle_snapshots (id, user_id, effective_month, snapshot_json, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (sid, user_id, effective_month, json.dumps(snapshot), now),
+            )
+        return {"id": sid, "effective_month": effective_month, "snapshot": snapshot, "created_at": now}
+
+    def list_vehicle_snapshots(self, user_id: str) -> list[dict[str, Any]]:
+        import json
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM vehicle_snapshots WHERE user_id = ? ORDER BY created_at DESC",
+                (user_id,),
+            ).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "effective_month": r["effective_month"],
+                "snapshot": json.loads(r["snapshot_json"]),
+                "created_at": r["created_at"],
+            }
+            for r in rows
+        ]
 
     def get_real_zone_aggregates(
         self,

@@ -470,3 +470,70 @@ def simulate_ev_comparison(
         best_option_key=best.option_key,
         insight=insight,
     )
+
+
+# --- Prompt 17: IST Shifts, Distance Source Order, Odometer & Monthly Auto-Update ---
+from datetime import datetime, timedelta, timezone
+
+IST = timezone(timedelta(hours=5, minutes=30))
+DistanceSource = Literal["measured", "from_fuel", "estimated"]
+
+
+def to_ist_datetime(ts: datetime | str) -> datetime:
+    if isinstance(ts, str):
+        parsed = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    else:
+        parsed = ts
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=IST)
+    return parsed.astimezone(IST)
+
+
+def shift_ist_date(start_time: datetime | str) -> str:
+    """A shift belongs to the IST calendar day it started, even if it crosses midnight."""
+    return to_ist_datetime(start_time).date().isoformat()
+
+
+def validate_odometer_pair(start_km: int | None, end_km: int | None) -> tuple[bool, str | None, int | None]:
+    """Validate odometer readings: end >= start and daily distance < 400 km."""
+    if start_km is None or end_km is None:
+        return True, None, None
+    if start_km < 0 or end_km < 0:
+        return False, "Odometer reading cannot be negative.", None
+    if end_km < start_km:
+        return False, "End odometer reading cannot be lower than start reading. Please check digits.", None
+    diff = end_km - start_km
+    if diff >= 400:
+        return False, "Daily distance of 400+ km looks too high for one shift. Please check the digits.", None
+    return True, None, diff
+
+
+def resolve_daily_distance(
+    *,
+    odometer_start: int | None,
+    odometer_end: int | None,
+    fuel_litres: float | None,
+    petrol_mileage_km_per_l: float,
+    online_hours: float,
+    avg_speed_kmh: float = 11.0,
+    default_daily_km: float = 70.0,
+) -> tuple[float, DistanceSource]:
+    """
+    Distance source order:
+    1. Odometer difference ('measured')
+    2. Fuel-based estimate: litres * mileage ('from_fuel')
+    3. Online hours * average speed ('estimated')
+    4. Setup default ('estimated')
+    """
+    if odometer_start is not None and odometer_end is not None and odometer_end >= odometer_start:
+        diff = float(odometer_end - odometer_start)
+        if diff < 400:
+            return round(diff, 1), "measured"
+
+    if fuel_litres is not None and fuel_litres > 0 and petrol_mileage_km_per_l > 0:
+        return round(fuel_litres * petrol_mileage_km_per_l, 1), "from_fuel"
+
+    if online_hours > 0:
+        return round(online_hours * avg_speed_kmh, 1), "estimated"
+
+    return round(max(0.0, default_daily_km), 1), "estimated"

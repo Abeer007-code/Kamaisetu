@@ -16,6 +16,7 @@ class ExpensePayload(BaseModel):
     expense_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     category: Literal["fuel", "charging", "maintenance", "data", "other"]
     amount_paise: int = Field(ge=0)
+    litres: float = Field(default=0.0, ge=0, le=200)
     notes: str = Field(default="", max_length=300)
 
 

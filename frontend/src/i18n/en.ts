@@ -423,6 +423,23 @@ export const en = {
       grossExact: "Gross Payout",
     },
   },
+  shiftCard: {
+    startBtn: "Kaam Shuru Karo (Start Shift)",
+    endBtn: "Kaam Khatam (End Shift)",
+    runningFor: "Running",
+    reminder14h: "Shift running 14+ hours! Tap to end or fix time.",
+    odoTitle: "Odometer ki photo lo (Optional)",
+    odoConfirm: "Sahi hai?",
+    odoYes: "Yes, correct",
+    odoNo: "No, type digits",
+    odoSkip: "Skip odometer",
+    odoInputLabel: "Enter odometer reading (km)",
+    dayEndTitle: "Aaj kitna kamaya? (Today's total payout)",
+    dayEndSkip: "Skip for now",
+    monthlyYes: "Yes, Update Settings",
+    monthlyNo: "No, Keep Current",
+    litresLabel: "Petrol Litres (optional, estimates km)",
+  },
 };
 
 export type TranslationKeys = typeof en;

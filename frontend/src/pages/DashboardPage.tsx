@@ -22,6 +22,7 @@ import {
   WhatIsThis,
   useToast,
 } from "../components/ui";
+import { ShiftTrackerCard } from "../components/ShiftTrackerCard";
 import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import {
@@ -151,6 +152,8 @@ export function DashboardPage({ t }: { t: TranslationKeys }) {
           </Button>
         ))}
       </div>
+
+      <ShiftTrackerCard t={t} lang="en" onShiftUpdated={() => void load()} />
 
       {!accessToken ? (
         <Card size="standard">

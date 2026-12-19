@@ -60,8 +60,8 @@ COMPLETE
 |---|--------|--------|------|
 | 15 | Stability and clear errors | passed | 2026-12-19 |
 | 16 | Simple rider experience | passed | 2026-12-19 |
-| 17 | Shift button, odometer photo and monthly auto-update | in progress | 2026-12-19 |
-| 18 | Financial transparency | not started | - |
+| 17 | Shift button, odometer photo and monthly auto-update | passed | 2026-12-19 |
+| 18 | Financial transparency | in progress | 2026-12-19 |
 | 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | not started | - |
 | 20 | Smart work decisions | not started | - |
 | 21 | AI-powered assistance | not started | - |
@@ -69,7 +69,14 @@ COMPLETE
 | 23 | Launch readiness | not started | - |
 
 ### Phase 2 Current Step
-Prompt 17: Shift button, odometer photo and monthly auto-update — building "Kaam shuru karo / Kaam khatam" shift tracking in IST, day-end earning prompt, digits-only odometer OCR with confirmation, fuel litres + distance cross-check, distance source labels, and monthly auto-update card (with >=7 days guard and settings snapshots).
+Prompt 18: Financial transparency — adding "How was this calculated?" explanation sheets with visible source labels (`measured`, `from screenshot (OCR)`, `typed by you`, `estimated`, `edited`), "₹100 mein se ₹X kharcha" cost breakdown + WoW/MoM comparison on Dashboard, weekly summary, CSV export, and shareable family-safe summary image.
+
+### What Changed (Prompt 17)
+- Added IST shift tracking (`shift_ist_date`, midnight-crossing attribution to start IST day), `validate_odometer_pair`, and 4-level `resolve_daily_distance` (`measured` > `from_fuel` > `estimated`) in `backend/app/core/calc_engine.py`.
+- Added digits-only `extract_odometer_digits` in `backend/app/services/ocr_service.py` (never stores photo).
+- Added `/api/shifts/active`, `/api/shifts/start`, `/api/shifts/end`, `/api/shifts/{id}/times`, `/api/shifts/odometer-ocr`, `/api/shifts/monthly-suggestion`, `/api/shifts/monthly-suggestion/respond` (`backend/app/api/routes_shifts.py`) with `vehicle_snapshots` history and `>= 7` days guard.
+- Built `ShiftTrackerCard.tsx` on `DashboardPage.tsx` (big Start/End shift button, 14h reminder, optional odometer photo + voice readout + `"Sahi hai?"`, day-end quick earning buttons, monthly auto-update Yes/No card) and fuel `litres` input on `ExpensesPage.tsx`.
+- Verified with `pytest` (`37 passed`), `vitest` (`10 passed`), and `vite build`.
 
 ### What Changed (Prompt 16)
 - Added browser TTS ("Listen") & speech recognition ("Speak") helper (`frontend/src/lib/speech.ts`) and `WhatIsThis` plain-language help sheet (`frontend/src/components/ui/HelpSheet.tsx`).

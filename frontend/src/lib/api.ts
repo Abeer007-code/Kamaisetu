@@ -424,6 +424,7 @@ export interface ExpenseRecord {
   expense_date: string;
   category: ExpenseCategory;
   amount_paise: number;
+  litres?: number;
   notes: string;
   is_demo?: boolean;
 }
@@ -438,6 +439,7 @@ export interface SessionRecord {
   travel_without_order_minutes: number;
   work_km: number;
   empty_return_km: number;
+  distance_source?: "measured" | "from_fuel" | "estimated";
   is_demo?: boolean;
 }
 
@@ -822,4 +824,81 @@ export async function exportAccountData(token: string): Promise<Blob> {
 
 export function deleteAccountData(token: string): Promise<{ deleted: boolean; removed_records: number }> {
   return apiRequest("/api/account", { method: "DELETE" }, token);
+}
+
+// --- Prompt 17: Shift Button, Odometer OCR, Monthly Auto-Update ---
+export interface ActiveShiftState {
+  active: {
+    user_id: string;
+    session_date: string;
+    start_time_ist: string;
+    odometer_start: number | null;
+  } | null;
+  elapsed_minutes: number;
+  needs_14h_reminder: boolean;
+}
+
+export interface MonthlySuggestion {
+  month: string;
+  days_worked: number;
+  avg_hours_per_day: number;
+  avg_km_per_day: number;
+  actual_maintenance_paise: number;
+  actual_data_paise: number;
+  real_operating_profit_paise: number;
+  can_suggest_update: boolean;
+  suggestion_text: string;
+}
+
+export function fetchActiveShift(token: string): Promise<ActiveShiftState> {
+  return apiRequest("/api/shifts/active", {}, token);
+}
+
+export function startShift(
+  token: string,
+  payload: { start_time_ist?: string; odometer_start?: number | null }
+): Promise<{ active: NonNullable<ActiveShiftState["active"]> }> {
+  return apiRequest("/api/shifts/start", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function endShift(
+  token: string,
+  payload: { end_time_ist?: string; odometer_start?: number | null; odometer_end?: number | null; fuel_litres?: number | null }
+): Promise<{ session: SessionRecord; ask_day_end_earning: boolean }> {
+  return apiRequest("/api/shifts/end", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export async function readOdometerPhoto(
+  token: string,
+  file: File
+): Promise<{ digits: number | null; tesseract_available: boolean; photo_stored: boolean }> {
+  const { url: baseUrl, error: configError } = resolveApiBaseUrl();
+  if (!baseUrl || configError) {
+    throw new Error(configError || FRIENDLY_CONFIG_ERROR);
+  }
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetchWithRetry(`${baseUrl}/api/shifts/odometer-ocr`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!res.ok) throw new Error(toFriendlyError("", res.status));
+  return (await res.json()) as { digits: number | null; tesseract_available: boolean; photo_stored: boolean };
+}
+
+export function fetchMonthlySuggestion(token: string, month: string): Promise<MonthlySuggestion> {
+  return apiRequest(`/api/shifts/monthly-suggestion?month=${encodeURIComponent(month)}`, {}, token);
+}
+
+export function respondMonthlySuggestion(
+  token: string,
+  month: string,
+  accept: boolean
+): Promise<{ updated: boolean; stats: MonthlySuggestion }> {
+  return apiRequest(
+    "/api/shifts/monthly-suggestion/respond",
+    { method: "POST", body: JSON.stringify({ month, accept }) },
+    token
+  );
 }

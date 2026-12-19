@@ -249,5 +249,24 @@ class TesseractOcrProvider:
         result = parse_payout_text(raw_text, avg_word_conf=avg_conf, tesseract_available=True)
         return result, file_hash, image_hash
 
+    def extract_odometer_digits(self, image_bytes: bytes) -> tuple[int | None, bool]:
+        """Read digits-only from an odometer photo without storing the image."""
+        image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        if shutil.which("tesseract") is None:
+            return None, False
+        gray = ImageOps.autocontrast(ImageOps.grayscale(image))
+        try:
+            raw = pytesseract.image_to_string(
+                gray,
+                lang="eng",
+                config="--psm 7 -c tessedit_char_whitelist=0123456789",
+            )
+            digits = "".join(re.findall(r"\d+", raw))
+            if digits:
+                return int(digits[:7]), True
+        except pytesseract.TesseractError:
+            pass
+        return None, True
+
 
 ocr_provider: OcrProvider = TesseractOcrProvider()
