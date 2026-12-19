@@ -22,7 +22,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
-  TrendingUp,
   User,
   Users,
   Volume2,
@@ -217,9 +216,11 @@ export function LiquidShell({
       <div className="page">
         <header className="ixd-top">
           <Link to="/" className="brand mr-auto">
-            <span className="mark">
-              <TrendingUp className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo.jpg"
+              alt="KamaiSetu Logo"
+              className="h-9 w-9 shrink-0 rounded-xl border border-[var(--line)] object-cover shadow-sm"
+            />
             <span className="grid leading-tight">
               <span>{t.brand.name}</span>
               <small

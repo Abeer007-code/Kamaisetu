@@ -116,6 +116,11 @@ export function LandingScreen({
       <PageHeader
         badge={
           <>
+            <img
+              src="/logo.jpg"
+              alt="KamaiSetu"
+              className="h-7 w-7 rounded-lg border border-[var(--line)] object-cover"
+            />
             <StatusBadge status="profit" label={t.brand.tagline} />
             <span className="text-muted-foreground text-xs font-semibold">
               कमाईसेतु · KamaiSetu
