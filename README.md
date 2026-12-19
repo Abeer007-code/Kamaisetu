@@ -98,4 +98,20 @@ npm run build
 3. **Vercel (React Frontend):**
    - Import the repository in Vercel with Root Directory set to `frontend/`.
    - `frontend/vercel.json` handles SPA routing.
+
+---
+
+## Database Backups & Launch Checklist
+
+### Backups
+- **Supabase Free/Pro Plan:** Free plan has no automated daily PITR backups; Pro provides daily backups and Point-in-Time Recovery (PITR).
+- **Manual Backup Script:** Run `.\scripts\backup_db.ps1` regularly (backs up local SQLite `backend/kamaisetu_local.db`, and runs `pg_dump` when `$env:DATABASE_URL` is set).
+
+### Pre-Launch Owner Checklist
+1. Run all SQL migrations (`0001`–`0003`) in Supabase SQL Editor.
+2. Enable **Confirm Email** and set the live **Site URL** in Supabase Authentication settings.
+3. Populate `backend/.env` and `frontend/.env` from `.env.example` (never commit `.env`).
+4. Optional: Set `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` + Render Cron Job for shift reminders, `LLM_API_KEY` for live LLM, `VITE_ANALYTICS_KEY` / `VITE_SENTRY_DSN` for opt-in analytics & scrubbed error tracking, and `REFERRAL_REWARDS_ENABLED=true` if funding referral rewards.
+5. Have a lawyer review the draft `/privacy` and `/terms` pages, and have native speakers review machine-drafted regional translations (`docs/TRANSLATION_STATUS.md`).
+6. Run `.\scripts\backup_db.ps1` before launch and schedule regular exports.
    - Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.

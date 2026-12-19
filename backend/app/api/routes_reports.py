@@ -2,15 +2,17 @@ import calendar
 import csv
 import io
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 
 from app.api.routes_dashboard import _aggregate_for_dates, _vehicle_cfg_from_dict
 from app.core.security import AuthenticatedUser, get_current_user
+from app.services.assistant_service import InMemoryRateLimiter
 from app.services.pdf_service import EXACT_DISCLAIMER, generate_monthly_pdf
 from app.services.repository import repo
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
+pdf_rate_limiter = InMemoryRateLimiter(max_requests=15, window_seconds=3600)
 
 
 def _build_month_report_data(user_id: str, email: str, month: str) -> dict:
@@ -72,6 +74,11 @@ def download_monthly_report(
     month: str = Query(pattern=r"^\d{4}-\d{2}$"),
     current_user: AuthenticatedUser = Depends(get_current_user),
 ):
+    if not pdf_rate_limiter.allow(current_user.user_id):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many PDF downloads. Please wait a little while.",
+        )
     report_data = _build_month_report_data(current_user.user_id, current_user.email, month)
     pdf_bytes = generate_monthly_pdf(report_data)
 

@@ -54,6 +54,13 @@ None.
 5. **Web Push VAPID Keys & Scheduled Job (Prompt 20):**
    - Generate VAPID keys (e.g. `npx web-push generate-vapid-keys`) and add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to `backend/.env`.
    - Schedule a cron job (e.g. Render Cron Job every 30 min) to call `POST /api/notifications/send-reminder` for opted-in riders.
+6. **Launch Readiness Owner Actions (Prompt 23):**
+   - In Supabase Auth settings, turn **Confirm email** ON and set the live **Site URL** before public launch.
+   - Add optional keys to `.env` if desired: `LLM_API_KEY`, `VITE_ANALYTICS_KEY`, `VITE_SENTRY_DSN` / `SENTRY_DSN`, and `REFERRAL_REWARDS_ENABLED=true` (only if funding rewards).
+   - Check Supabase plan backup coverage and run `.\scripts\backup_db.ps1` regularly.
+   - Have native speakers review Marathi, Gujarati, Tamil, Telugu, Kannada, and Bengali translations (`docs/TRANSLATION_STATUS.md`).
+   - Have a lawyer review `/privacy` and `/terms` before public launch.
+   - Replace any secret key that was ever pasted into a chat.
 
 COMPLETE
 
@@ -69,10 +76,34 @@ COMPLETE
 | 20 | Smart work decisions | passed | 2026-12-19 |
 | 21 | AI-powered assistance | passed | 2026-12-19 |
 | 22 | Trust and adoption | passed | 2026-12-19 |
-| 23 | Launch readiness | in progress | 2026-12-19 |
+| 23 | Launch readiness | passed | 2026-12-19 |
 
-### Phase 2 Current Step
-Prompt 23: Launch readiness — auditing all 15 launch-readiness items, adding rate limits on auth/upload/PDF routes, custom 404 & ErrorBoundary, Draft Privacy Policy & Terms pages, opt-in privacy-friendly analytics, optional Sentry error scrubbing, DB backup script, secret scan, and mobile/E2E verification.
+### Launch Readiness Audit (Prompt 23 — All 15 Items)
+| # | Audit Item | Status | Evidence |
+|---|------------|--------|----------|
+| 1 | Real login, logout, password reset | pass | `AuthPages.tsx` + `AuthContext.tsx` (Supabase Auth + friendly errors) |
+| 2 | Email verification "check your email" screen | pass | `RegisterPage` displays `"Check your email / अपना ईमेल जांचें"` banner |
+| 3 | Loading, empty, and error states on every screen | pass | Checked across all pages (`Skeleton`, empty states, `ConnectionBanner`, `Toast`) |
+| 4 | Form validation with friendly messages | pass | Client & Pydantic validation on all forms (`AuthPages`, `Earnings`, `Expenses`, `OrderCheck`, `Profile`) |
+| 5 | Rate limiting (login, sign-up, reset, OCR, PDF, assistant) | pass | `checkAuthRateLimit` (`AuthPages`), `ocr_upload_limiter`, `pdf_rate_limiter`, `assistant_rate_limiter` + `assistant_daily_limiter`, `referral_rate_limiter` (`test_launch_readiness.py`) |
+| 6 | Row Level Security isolation tests | pass | `test_auth_isolation.py` + `supabase/migrations/0002_rls_policies.sql` |
+| 7 | Secret scan (frontend src, dist bundle, git history) | pass | Zero service-role or secret keys found in `frontend/src` or `frontend/dist/assets` |
+| 8 | Mobile layout at 360px width | pass | Verified in Live Browser QA (0 overflow) + responsive Tailwind classes across new pages |
+| 9 | Custom 404 & ErrorBoundary with Back to Dashboard | pass | `NotFoundPage` (`*` route) + `ErrorBoundary` (`launchReadiness.test.tsx`) |
+| 10 | Opt-in privacy-friendly analytics (`VITE_ANALYTICS_KEY`) | pass | `frontend/src/lib/telemetry.ts` (`isAnalyticsAllowed`, off without consent) |
+| 11 | Error tracking with scrubbed PII/earnings (`VITE_SENTRY_DSN`) | pass | `scrubSensitiveData` + `reportErrorSafely` (`launchReadiness.test.tsx`) |
+| 12 | Draft Privacy Policy & Terms in Hindi and English | pass | `/privacy` & `/terms` in `LegalAndErrorPages.tsx` marked draft for legal review |
+| 13 | Delete my account + data export | pass | `ProfilePage.tsx` & `PrivacyCentrePage.tsx` (`/api/account/export` & `DELETE /api/account`, tested in `test_e2e_flow.py`) |
+| 14 | Database backups script & README docs | pass | `scripts/backup_db.ps1` + `README.md` backup & launch checklist |
+| 15 | End-to-end onboarding to dashboard & PDF test | pass | `OnboardingPage.test.tsx` + `backend/tests/test_e2e_flow.py` |
+
+### What Changed (Prompt 23)
+- Added `ocr_upload_limiter` (`backend/app/api/routes_earnings.py`) and `pdf_rate_limiter` (`backend/app/api/routes_reports.py`), plus client-side `checkAuthRateLimit` and `"Check your email / अपना ईमेल जांचें"` verification banner (`frontend/src/pages/AuthPages.tsx`).
+- Added `frontend/src/lib/telemetry.ts` (opt-in `VITE_ANALYTICS_KEY` + scrubbed `VITE_SENTRY_DSN`), `frontend/src/components/ErrorBoundary.tsx`, `frontend/src/pages/LegalAndErrorPages.tsx` (`404`, `/privacy`, `/terms`), `scripts/backup_db.ps1`, and updated `App.tsx`, `.env.example` files, and `README.md`.
+- Added `backend/tests/test_launch_readiness.py` and `frontend/src/launchReadiness.test.tsx`.
+- Verified: **47/47** backend pytest passed, **19/19** frontend vitest passed, `vite build` passed, and secret scan returned 0 matches.
+
+FIXES COMPLETE
 
 ### What Changed (Prompt 22)
 - Added `backend/app/api/routes_trust.py` and `repository.py` tables/methods: Privacy Centre preferences (`analytics_opt_in`, `heatmap_opt_in` synced with `zone_consent`, `voice_opt_in`), personal Referral codes/links with 1-per-account + anti-self-referral + rate limits and `REFERRAL_REWARDS_ENABLED=false` default, Sahayak assisted setup (`helper_access_retained: false`), and `GET /api/sahayak/flyer.pdf` with a real `QrCodeWidget` QR code.

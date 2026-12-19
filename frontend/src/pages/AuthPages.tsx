@@ -5,6 +5,19 @@ import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import { toFriendlyError } from "../lib/api";
 
+const authAttemptTimestamps: Record<string, number[]> = {};
+function checkAuthRateLimit(action: string, maxAttempts = 5, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const list = (authAttemptTimestamps[action] || []).filter((ts) => now - ts < windowMs);
+  if (list.length >= maxAttempts) {
+    authAttemptTimestamps[action] = list;
+    return false;
+  }
+  list.push(now);
+  authAttemptTimestamps[action] = list;
+  return true;
+}
+
 function AuthNotice({ t, isConfigured }: { t: TranslationKeys; isConfigured: boolean }) {
   if (isConfigured) return null;
   return (
@@ -28,6 +41,10 @@ export function LoginPage({ t }: { t: TranslationKeys }) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!checkAuthRateLimit("login")) {
+      setError("Too many login attempts. Please wait a minute and try again.");
+      return;
+    }
     if (!email.includes("@")) {
       setError(t.auth.validationEmail);
       return;
@@ -119,6 +136,10 @@ export function RegisterPage({ t }: { t: TranslationKeys }) {
     e.preventDefault();
     setError(null);
     setSuccess(false);
+    if (!checkAuthRateLimit("register")) {
+      setError("Too many sign-up attempts. Please wait a minute and try again.");
+      return;
+    }
     if (!email.includes("@")) {
       setError(t.auth.validationEmail);
       return;
@@ -191,9 +212,12 @@ export function RegisterPage({ t }: { t: TranslationKeys }) {
           </div>
         )}
         {success && (
-          <div className="flex items-center gap-2 rounded-xl bg-[#20C997]/15 p-3 text-sm text-[#14213D]">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20C997]" />
-            <span>{t.auth.registerSuccess}</span>
+          <div className="rounded-xl border border-[#20C997]/40 bg-[#20C997]/15 p-3.5 text-sm text-[#14213D]">
+            <div className="flex items-center gap-2 font-bold">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#20C997]" />
+              <span>Check your email / अपना ईमेल जांचें</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-700">{t.auth.registerSuccess}</p>
           </div>
         )}
         <button
@@ -225,6 +249,10 @@ export function ForgotPasswordPage({ t }: { t: TranslationKeys }) {
     e.preventDefault();
     setError(null);
     setSent(false);
+    if (!checkAuthRateLimit("forgot_password", 3, 60_000)) {
+      setError("Too many password reset requests. Please wait a minute and try again.");
+      return;
+    }
     if (!email.includes("@")) {
       setError(t.auth.validationEmail);
       return;

@@ -1,7 +1,8 @@
 import { MotionConfig } from "framer-motion";
-import { lazy, Suspense, useState } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Card, Skeleton, ToastProvider } from "./components/ui";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
@@ -25,6 +26,8 @@ import { PrivacyCentrePage } from "./pages/PrivacyCentrePage";
 import { ReferralsPage } from "./pages/ReferralsPage";
 import { AwarenessPage } from "./pages/AwarenessPage";
 import { SahayakPage } from "./pages/SahayakPage";
+import { NotFoundPage, PrivacyPolicyPage, TermsPage } from "./pages/LegalAndErrorPages";
+import { trackPageView } from "./lib/telemetry";
 
 // Lazy-load heavier chart & map routes for faster initial load on mobile
 const DashboardPage = lazy(() =>
@@ -71,6 +74,11 @@ function detectDefaultLang(): SupportedLang {
 export function AppContent() {
   const [lang, setLang] = useState<SupportedLang>(detectDefaultLang);
   const t = getTranslations(lang);
+  const location = useLocation();
+
+  useEffect(() => {
+    trackPageView(location.pathname);
+  }, [location.pathname]);
 
   const handleSetLang = (next: SupportedLang) => {
     setLang(next);
@@ -129,6 +137,9 @@ export function AppContent() {
               </ProtectedRoute>
             }
           />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </AppShell>
@@ -143,7 +154,9 @@ export default function App() {
           <ToastProvider>
             <BrowserRouter>
               <AuthProvider>
-                <AppContent />
+                <ErrorBoundary>
+                  <AppContent />
+                </ErrorBoundary>
               </AuthProvider>
             </BrowserRouter>
           </ToastProvider>

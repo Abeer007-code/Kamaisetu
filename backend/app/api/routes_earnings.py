@@ -8,10 +8,12 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from pydantic import BaseModel, Field
 
 from app.core.security import AuthenticatedUser, get_current_user
+from app.services.assistant_service import InMemoryRateLimiter
 from app.services.ocr_service import ocr_provider
 from app.services.repository import repo
 
 router = APIRouter(prefix="/api/earnings", tags=["earnings-ocr"])
+ocr_upload_limiter = InMemoryRateLimiter(max_requests=20, window_seconds=3600)
 
 ALLOWED_MIME_TYPES = {"image/png", "image/jpeg", "image/jpg", "image/webp"}
 MAX_FILE_BYTES = 8 * 1024 * 1024  # 8 MB
@@ -41,6 +43,11 @@ async def upload_screenshot_for_ocr(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ):
     """Validate screenshot, run swappable OCR, and flag duplicates without saving earnings yet."""
+    if not ocr_upload_limiter.allow(current_user.user_id):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many screenshot uploads. Please wait before uploading again.",
+        )
     content_type = (file.content_type or "").lower()
     if content_type not in ALLOWED_MIME_TYPES:
         raise HTTPException(
