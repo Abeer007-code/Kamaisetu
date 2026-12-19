@@ -836,12 +836,54 @@ export function askAssistant(
   token: string,
   question: string,
   language: "auto" | "en" | "hi" | "hinglish" = "auto"
-): Promise<{ answer: string; language: string }> {
+): Promise<{ answer: string; language: string; numbers_used: string[] }> {
   return apiRequest(
     "/api/assistant/ask",
     { method: "POST", body: JSON.stringify({ question, language }) },
     token
   );
+}
+
+export interface WhatIfResult {
+  before: {
+    daily_profit_paise: number;
+    monthly_profit_paise: number;
+    daily_energy_paise: number;
+  };
+  after: {
+    daily_profit_paise: number;
+    monthly_profit_paise: number;
+    daily_energy_paise: number;
+  };
+  daily_diff_paise: number;
+  monthly_diff_paise: number;
+  is_estimate: boolean;
+}
+
+export function runWhatIfSimulation(
+  token: string,
+  payload: {
+    petrol_price_delta_rupees: number;
+    mileage_delta_km_per_l: number;
+    hours_delta: number;
+    switch_to_ev: boolean;
+  }
+): Promise<WhatIfResult> {
+  return apiRequest(
+    "/api/assistant/what-if",
+    { method: "POST", body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export interface WeeklyInsights {
+  week: string;
+  has_data: boolean;
+  baatein: string[];
+}
+
+export function fetchWeeklyInsights(token: string): Promise<WeeklyInsights> {
+  return apiRequest("/api/assistant/insights", {}, token);
 }
 
 export function startJudgeDemoSession(): Promise<{

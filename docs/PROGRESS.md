@@ -67,12 +67,17 @@ COMPLETE
 | 18 | Financial transparency | passed | 2026-12-19 |
 | 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | passed | 2026-12-19 |
 | 20 | Smart work decisions | passed | 2026-12-19 |
-| 21 | AI-powered assistance | in progress | 2026-12-19 |
-| 22 | Trust and adoption | not started | - |
+| 21 | AI-powered assistance | passed | 2026-12-19 |
+| 22 | Trust and adoption | in progress | 2026-12-19 |
 | 23 | Launch readiness | not started | - |
 
 ### Phase 2 Current Step
-Prompt 21: AI-powered assistance — upgrading the assistant with voice input/output + hands-free mode, `"yeh numbers use hue"` citation, `"agar... to?"` What-If cost simulator (using `calc_engine`), weekly `"3 baatein"` insights (cached), prompt-injection safety & daily call/token limits, and tests.
+Prompt 22: Trust and adoption — Privacy Centre (`/privacy-centre`), Referral program (`/referrals`) with WhatsApp share & abuse limits, Rider Awareness hub (`/awareness`) with no-PII Gross-vs-Real image generator, Sahayak helper onboarding (`/sahayak`), and printable Hindi+English QR flyer PDF.
+
+### What Changed (Prompt 21)
+- Updated `backend/app/services/assistant_service.py` & `backend/app/api/routes_assistant.py`: added `numbers_used` citation list (`"yeh numbers use hue"`), legal/tax/loan refusal, prompt-injection system guard, 50/day limit + `max_tokens: 220`, `POST /api/assistant/what-if` (using `calc_engine.compute_period_profit`), and `GET /api/assistant/insights` (cached weekly `"3 baatein"`).
+- Upgraded `frontend/src/pages/AssistantPage.tsx` with Mic voice input (`MicConsentModal`), TTS reply + Hands-free toggle, `"yeh numbers use hue"` badges, `"What if? (Agar... to?)"` sliders + Recharts before/after chart, and `"Is Hafte ki 3 Baatein"` insights card.
+- Verified: 43/43 backend pytest passed, 15/15 frontend vitest passed, `vite build` passed.
 
 ### What Changed (Prompt 20)
 - Added `PUT /api/order-check/{id}/outcome` (`"Maine yeh order liya"`), `GET /api/order-check/accuracy`, `GET /api/advisor/summary` (silent `< 14` days or `< 3` shifts/slot, daily goal ring + waiting tip), and `/api/notifications/preferences` + `/api/notifications/send-reminder` (permission + quiet hours + max 2/day) in `backend/app/api/routes_advisor.py`.
