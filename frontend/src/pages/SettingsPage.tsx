@@ -1,21 +1,25 @@
-import { Download, Languages, Moon, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
+import { Download, Eye, Moon, RotateCcw, SlidersHorizontal, Sun, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button, Card, LaneDivider, useToast } from "../components/ui";
+import { useAccessibility, type TextSize } from "../context/AccessibilityContext";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { SUPPORTED_LANGUAGES, type SupportedLang } from "../i18n";
 import type { TranslationKeys } from "../i18n/en";
 import { deleteAccountData, exportAccountData } from "../lib/api";
 
 export function SettingsPage({
   t,
   lang,
-  onToggleLang,
+  onSelectLang,
 }: {
   t: TranslationKeys;
-  lang: "en" | "hi";
-  onToggleLang: () => void;
+  lang: SupportedLang;
+  onSelectLang: (l: SupportedLang) => void;
 }) {
   const { theme, toggleTheme } = useTheme();
+  const { textSize, setTextSize, highContrast, setHighContrast, replayWalkthrough } =
+    useAccessibility();
   const { accessToken, signOut } = useAuth();
   const { showToast } = useToast();
 
@@ -66,17 +70,72 @@ export function SettingsPage({
             <div>
               <div className="font-semibold">{t.onboardingForm.language}</div>
               <div className="text-xs text-slate-500">
-                {lang === "en" ? "English" : "हिन्दी"}
+                {SUPPORTED_LANGUAGES.find((l) => l.code === lang)?.nativeLabel || lang}
               </div>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Languages className="h-4 w-4" />}
-              onClick={onToggleLang}
+            <select
+              aria-label={t.onboardingForm.language}
+              value={lang}
+              onChange={(e) => onSelectLang(e.target.value as SupportedLang)}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold dark:border-slate-700 dark:bg-slate-900"
             >
-              {t.language.toggleLabel}
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.nativeLabel} ({l.englishName})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="font-semibold">Text Size</div>
+              <div className="text-xs text-slate-500">{textSize}</div>
+            </div>
+            <div className="flex gap-1.5">
+              {(["normal", "large", "xlarge"] as TextSize[]).map((sz) => (
+                <Button
+                  key={sz}
+                  variant={textSize === sz ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => setTextSize(sz)}
+                >
+                  {sz === "normal" ? "A" : sz === "large" ? "A+" : "A++"}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="font-semibold">Sunlight High Contrast</div>
+              <div className="text-xs text-slate-500">{highContrast ? "On" : "Off"}</div>
+            </div>
+            <Button
+              variant={highContrast ? "profit" : "secondary"}
+              size="sm"
+              icon={<Eye className="h-4 w-4" />}
+              onClick={() => setHighContrast(!highContrast)}
+            >
+              {highContrast ? "On" : "Off"}
             </Button>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <div className="font-semibold">Visual Walkthrough</div>
+              <div className="text-xs text-slate-500">4-card illustrated intro</div>
+            </div>
+            <Link to="/">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<RotateCcw className="h-4 w-4" />}
+                onClick={replayWalkthrough}
+              >
+                Replay
+              </Button>
+            </Link>
           </div>
 
           <div className="flex items-center justify-between gap-4">

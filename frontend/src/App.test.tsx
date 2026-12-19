@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "./components/ui";
+import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AppContent } from "./App";
@@ -9,13 +10,15 @@ import { AppContent } from "./App";
 function renderAt(route: string) {
   return render(
     <ThemeProvider>
-      <ToastProvider>
-        <MemoryRouter initialEntries={[route]}>
-          <AuthProvider>
-            <AppContent />
-          </AuthProvider>
-        </MemoryRouter>
-      </ToastProvider>
+      <AccessibilityProvider>
+        <ToastProvider>
+          <MemoryRouter initialEntries={[route]}>
+            <AuthProvider>
+              <AppContent />
+            </AuthProvider>
+          </MemoryRouter>
+        </ToastProvider>
+      </AccessibilityProvider>
     </ThemeProvider>
   );
 }

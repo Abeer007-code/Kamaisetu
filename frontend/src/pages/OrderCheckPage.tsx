@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { BookmarkPlus, SlidersHorizontal } from "lucide-react";
+import { BookmarkPlus, Mic, SlidersHorizontal, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { MicConsentModal } from "../components/MicConsentModal";
 import {
   Button,
   Card,
@@ -12,6 +13,7 @@ import {
   StatusBadge,
   useToast,
 } from "../components/ui";
+import { useAccessibility } from "../context/AccessibilityContext";
 import { useAuth } from "../context/AuthContext";
 import type { TranslationKeys } from "../i18n/en";
 import {
@@ -25,6 +27,8 @@ import {
   type VehicleType,
 } from "../lib/api";
 import { formatINR } from "../lib/format";
+import { speakText, startVoiceRecognition } from "../lib/speech";
+import { parseVoiceCommand } from "../lib/voiceCommands";
 
 function MeterNeedle({ verdict }: { verdict: "green" | "yellow" | "red" }) {
   const angle = verdict === "green" ? 68 : verdict === "yellow" ? 0 : -68;
@@ -76,10 +80,12 @@ function MeterNeedle({ verdict }: { verdict: "green" | "yellow" | "red" }) {
 export function OrderCheckPage({ t }: { t: TranslationKeys }) {
   const { accessToken } = useAuth();
   const { showToast } = useToast();
+  const { micConsented, grantMicConsent } = useAccessibility();
 
   const [payoutRupees, setPayoutRupees] = useState("75");
   const [deliveryKm, setDeliveryKm] = useState("4.5");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [micModalOpen, setMicModalOpen] = useState(false);
 
   const [details, setDetails] = useState<Omit<OrderCheckPayload, "payout_paise" | "delivery_km">>({
     platform_slug: "zomato",
@@ -196,14 +202,58 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
             <h1 className="font-display text-2xl font-extrabold text-[#14213D] dark:text-white">
               {t.screens.orderCheck.title}
             </h1>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<SlidersHorizontal className="h-4 w-4" />}
-              onClick={() => setDrawerOpen(true)}
-            >
-              {t.orderCheckPage.editDetails}
-            </Button>
+            <div className="flex flex-wrap gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={t.simpleOnboarding.micBtn}
+                icon={<Mic className="h-4 w-4 text-[#20C997]" />}
+                onClick={() => {
+                  if (!micConsented) {
+                    setMicModalOpen(true);
+                    return;
+                  }
+                  startVoiceRecognition(
+                    "en-IN",
+                    (transcript) => {
+                      const intent = parseVoiceCommand(transcript);
+                      if (intent.type === "order_check") {
+                        if (intent.payoutRupees) setPayoutRupees(String(intent.payoutRupees));
+                        if (intent.distanceKm) setDeliveryKm(String(intent.distanceKm));
+                      }
+                      showToast(transcript, "info");
+                    },
+                    (err) => showToast(err, "warning")
+                  );
+                }}
+              >
+                {t.simpleOnboarding.micBtn}
+              </Button>
+              {result && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={t.simpleOnboarding.listenBtn}
+                  icon={<Volume2 className="h-4 w-4" />}
+                  onClick={() =>
+                    speakText(
+                      `${result.verdict}. Profit ₹${Math.round(result.profit_paise / 100)}. ${result.reason}`,
+                      "en-IN"
+                    )
+                  }
+                >
+                  {t.simpleOnboarding.listenBtn}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<SlidersHorizontal className="h-4 w-4" />}
+                onClick={() => setDrawerOpen(true)}
+              >
+                {t.orderCheckPage.editDetails}
+              </Button>
+            </div>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -409,6 +459,27 @@ export function OrderCheckPage({ t }: { t: TranslationKeys }) {
           </Button>
         </div>
       </Drawer>
+
+      <MicConsentModal
+        open={micModalOpen}
+        onCancel={() => setMicModalOpen(false)}
+        onAccept={() => {
+          grantMicConsent();
+          setMicModalOpen(false);
+          startVoiceRecognition(
+            "en-IN",
+            (transcript) => {
+              const intent = parseVoiceCommand(transcript);
+              if (intent.type === "order_check") {
+                if (intent.payoutRupees) setPayoutRupees(String(intent.payoutRupees));
+                if (intent.distanceKm) setDeliveryKm(String(intent.distanceKm));
+              }
+              showToast(transcript, "info");
+            },
+            (err) => showToast(err, "warning")
+          );
+        }}
+      />
     </div>
   );
 }

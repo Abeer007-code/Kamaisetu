@@ -4,10 +4,10 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { Card, Skeleton, ToastProvider } from "./components/ui";
+import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
-import { en } from "./i18n/en";
-import { hi } from "./i18n/hi";
+import { SUPPORTED_LANGUAGES, getTranslations, type SupportedLang } from "./i18n";
 import {
   ForgotPasswordPage,
   LoginPage,
@@ -42,8 +42,6 @@ const AssistantPage = lazy(() =>
   import("./pages/AssistantPage").then((m) => ({ default: m.AssistantPage }))
 );
 
-type Lang = "en" | "hi";
-
 function RouteFallback() {
   return (
     <Card size="standard">
@@ -53,10 +51,10 @@ function RouteFallback() {
   );
 }
 
-function detectDefaultLang(): Lang {
+function detectDefaultLang(): SupportedLang {
   try {
-    const saved = localStorage.getItem("kamaisetu_lang");
-    if (saved === "hi" || saved === "en") return saved;
+    const saved = localStorage.getItem("kamaisetu_lang") as SupportedLang | null;
+    if (saved && SUPPORTED_LANGUAGES.some((l) => l.code === saved)) return saved;
     if (typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("hi")) {
       return "hi";
     }
@@ -67,10 +65,10 @@ function detectDefaultLang(): Lang {
 }
 
 export function AppContent() {
-  const [lang, setLang] = useState<Lang>(detectDefaultLang);
-  const t = lang === "en" ? en : hi;
+  const [lang, setLang] = useState<SupportedLang>(detectDefaultLang);
+  const t = getTranslations(lang);
 
-  const handleSetLang = (next: Lang) => {
+  const handleSetLang = (next: SupportedLang) => {
     setLang(next);
     try {
       localStorage.setItem("kamaisetu_lang", next);
@@ -83,11 +81,11 @@ export function AppContent() {
     <AppShell
       t={t}
       lang={lang}
-      onToggleLang={() => handleSetLang(lang === "en" ? "hi" : "en")}
+      onSelectLang={handleSetLang}
     >
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route path="/" element={<LandingScreen t={t} />} />
+          <Route path="/" element={<LandingScreen t={t} lang={lang} onSelectLang={handleSetLang} />} />
           <Route path="/login" element={<LoginPage t={t} />} />
           <Route path="/register" element={<RegisterPage t={t} />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage t={t} />} />
@@ -111,7 +109,7 @@ export function AppContent() {
               <SettingsPage
                 t={t}
                 lang={lang}
-                onToggleLang={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
+                onSelectLang={handleSetLang}
               />
             }
           />
@@ -119,7 +117,7 @@ export function AppContent() {
             path="/profile"
             element={
               <ProtectedRoute>
-                <ProfilePage t={t} onLangChange={setLang} />
+                <ProfilePage t={t} onLangChange={handleSetLang} />
               </ProtectedRoute>
             }
           />
@@ -133,13 +131,15 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
-        <ToastProvider>
-          <BrowserRouter>
-            <AuthProvider>
-              <AppContent />
-            </AuthProvider>
-          </BrowserRouter>
-        </ToastProvider>
+        <AccessibilityProvider>
+          <ToastProvider>
+            <BrowserRouter>
+              <AuthProvider>
+                <AppContent />
+              </AuthProvider>
+            </BrowserRouter>
+          </ToastProvider>
+        </AccessibilityProvider>
       </ThemeProvider>
     </MotionConfig>
   );

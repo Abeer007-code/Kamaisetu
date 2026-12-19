@@ -17,13 +17,16 @@ import {
   Sparkles,
   Sun,
   User,
+  Volume2,
   Wallet,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
+import { SUPPORTED_LANGUAGES, getSpeechLocale, type SupportedLang } from "../i18n";
 import type { TranslationKeys } from "../i18n/en";
+import { speakText } from "../lib/speech";
 import { ConnectionBanner } from "./ConnectionBanner";
 import { BrandLogo, Drawer } from "./ui";
 
@@ -36,12 +39,12 @@ interface NavItem {
 export function AppShell({
   t,
   lang,
-  onToggleLang,
+  onSelectLang,
   children,
 }: {
   t: TranslationKeys;
-  lang: "en" | "hi";
-  onToggleLang: () => void;
+  lang: SupportedLang;
+  onSelectLang: (lang: SupportedLang) => void;
   children: ReactNode;
 }) {
   const { user } = useAuth();
@@ -99,13 +102,28 @@ export function AppShell({
 
         <div className="border-t border-white/10 p-3 space-y-2">
           <div className="flex gap-2">
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => onSelectLang(e.target.value as SupportedLang)}
+              className="flex-1 rounded-xl border border-white/20 bg-[#14213D] px-2 py-2 text-xs font-semibold text-white"
+            >
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.nativeLabel}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
-              onClick={onToggleLang}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-semibold text-white hover:bg-white/20"
+              onClick={() => {
+                const h1 = document.querySelector("main h1")?.textContent || t.brand.tagline;
+                speakText(h1, getSpeechLocale(lang));
+              }}
+              aria-label={t.simpleOnboarding.listenBtn}
+              className="flex items-center justify-center rounded-xl border border-white/20 bg-white/10 px-2.5 py-2 text-xs font-semibold text-white hover:bg-white/20"
             >
-              <Languages className="h-3.5 w-3.5" />
-              <span>{lang === "en" ? "हिन्दी" : "EN"}</span>
+              <Volume2 className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -134,7 +152,18 @@ export function AppShell({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={onToggleLang}
+            onClick={() => {
+              const h1 = document.querySelector("main h1")?.textContent || t.brand.tagline;
+              speakText(h1, getSpeechLocale(lang));
+            }}
+            aria-label={t.simpleOnboarding.listenBtn}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white"
+          >
+            <Volume2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectLang(lang === "en" ? "hi" : "en")}
             className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white"
           >
             <Languages className="h-3.5 w-3.5" />

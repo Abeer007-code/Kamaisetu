@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { VisualWalkthrough } from "../components/VisualWalkthrough";
 import {
   Button,
   Card,
@@ -24,13 +25,24 @@ import {
   StatusBadge,
   useToast,
 } from "../components/ui";
+import { useAccessibility } from "../context/AccessibilityContext";
 import { useAuth } from "../context/AuthContext";
+import { SUPPORTED_LANGUAGES, type SupportedLang } from "../i18n";
 import type { TranslationKeys } from "../i18n/en";
 import { fetchHealth, type HealthResponse } from "../lib/api";
 import { formatINR } from "../lib/format";
 
-export function LandingScreen({ t }: { t: TranslationKeys }) {
+export function LandingScreen({
+  t,
+  lang = "en",
+  onSelectLang,
+}: {
+  t: TranslationKeys;
+  lang?: SupportedLang;
+  onSelectLang?: (l: SupportedLang) => void;
+}) {
   const { enterJudgeDemo } = useAuth();
+  const { walkthroughSeen, markWalkthroughSeen } = useAccessibility();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -94,6 +106,31 @@ export function LandingScreen({ t }: { t: TranslationKeys }) {
 
   return (
     <div className="space-y-8">
+      {/* Native-script Language Picker */}
+      {onSelectLang && (
+        <div className="flex flex-wrap items-center gap-2">
+          {SUPPORTED_LANGUAGES.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => onSelectLang(l.code)}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                lang === l.code
+                  ? "border-[#20C997] bg-[#20C997] text-[#14213D]"
+                  : "border-slate-300 bg-white text-[#14213D] hover:border-[#20C997] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              }`}
+            >
+              {l.nativeLabel}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Visual Onboarding Walkthrough (Skip / Replay) */}
+      {!walkthroughSeen && (
+        <VisualWalkthrough lang={lang} onSkip={markWalkthroughSeen} />
+      )}
+
       {/* Hero */}
       <Card size="hero">
         <div className="flex flex-wrap items-center justify-between gap-2">

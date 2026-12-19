@@ -29,6 +29,7 @@ import {
   useToast,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
+import type { SupportedLang } from "../i18n";
 import type { TranslationKeys } from "../i18n/en";
 import {
   calculatePreview,
@@ -73,9 +74,10 @@ export function OnboardingPage({
   onLangChange,
 }: {
   t: TranslationKeys;
-  lang: "en" | "hi";
-  onLangChange: (lang: "en" | "hi") => void;
+  lang: SupportedLang;
+  onLangChange: (lang: SupportedLang) => void;
 }) {
+  const apiLang: "en" | "hi" = lang === "hi" ? "hi" : "en";
   const { accessToken } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -140,7 +142,7 @@ export function OnboardingPage({
       work_km: form.daily_km,
       online_hours: form.daily_working_hours,
       idle_hours: 1.5,
-      vehicle: { ...form, language: lang },
+      vehicle: { ...form, language: apiLang },
     })
       .then((res) => {
         if (active) setPreview(res.summary);
@@ -244,7 +246,7 @@ export function OnboardingPage({
     try {
       const updated: VehicleSettings = { ...form, updated_at: new Date().toISOString() };
       if (accessToken) {
-        await saveVehicleSettings(accessToken, { ...updated, language: lang });
+        await saveVehicleSettings(accessToken, { ...updated, language: apiLang });
       }
       try {
         localStorage.setItem("kamaisetu_vehicle", JSON.stringify(updated));

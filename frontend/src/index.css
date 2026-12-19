@@ -26,3 +26,21 @@
   background-size: 16px 8px;
   background-repeat: repeat-x;
 }
+
+html.text-size-large {
+  font-size: 18px;
+}
+
+html.text-size-xlarge {
+  font-size: 20px;
+}
+
+html.high-contrast body {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast .dark body {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}

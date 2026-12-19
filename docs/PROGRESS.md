@@ -62,14 +62,20 @@ COMPLETE
 | 16 | Simple rider experience | passed | 2026-12-19 |
 | 17 | Shift button, odometer photo and monthly auto-update | passed | 2026-12-19 |
 | 18 | Financial transparency | passed | 2026-12-19 |
-| 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | in progress | 2026-12-19 |
-| 20 | Smart work decisions | not started | - |
+| 19 | Digital accessibility (voice-first, regional languages, visual onboarding) | passed | 2026-12-19 |
+| 20 | Smart work decisions | in progress | 2026-12-19 |
 | 21 | AI-powered assistance | not started | - |
 | 22 | Trust and adoption | not started | - |
 | 23 | Launch readiness | not started | - |
 
 ### Phase 2 Current Step
-Prompt 19: Digital accessibility — building voice-first commands with mic consent (never storing audio) & "Listen" button, 8-language framework (EN, HI, MR, GU, TA, TE, KN, BN) with `docs/TRANSLATION_STATUS.md`, 4-card SVG visual walkthrough (Skip/Replay), text size & high-contrast sunlight mode, and tests.
+Prompt 20: Smart work decisions — building Faster Order Check (presets + "I took this order" + estimate vs actual accuracy), Personal Shift Advisor (>= 14 days & >= 3 shifts/slot guard), dead-mile/waiting tips, daily goal progress ring + Today's plan, and installable PWA + web push reminder controls (max 2/day, quiet hours, permission-gated).
+
+### What Changed (Prompt 19)
+- Added 8-language framework (`hi`, `en`, `mr`, `gu`, `ta`, `te`, `kn`, `bn`) with Hindi/English fallback (`frontend/src/i18n/index.ts`), native-script picker on Landing/Sidebar/Settings, and `docs/TRANSLATION_STATUS.md` (marking regional translations as `needs native review`).
+- Added voice command parser (`frontend/src/lib/voiceCommands.ts`), `MicConsentModal.tsx` (never records or stores audio), and global "Listen" button in `AppShell.tsx` & `OrderCheckPage.tsx`.
+- Added 4-card SVG `VisualWalkthrough.tsx` (with Skip + Replay in Settings) and `AccessibilityContext.tsx` (text size `normal`/`large`/`xlarge` + high-contrast sunlight mode).
+- Verified with `pytest` (`38 passed`), `vitest` (`15 passed`, including `accessibility.test.tsx`), and `vite build`.
 
 ### What Changed (Prompt 18)
 - Added `explanations` (formula + visible source labels: `measured`, `from screenshot (OCR)`, `typed by you`, `estimated`, `edited`), `cost_breakdown` (`"₹100 mein se ₹X kharcha"`), and `period_comparison` (WoW/MoM fuel/profit delta) to `/api/dashboard` (`backend/app/api/routes_dashboard.py`).
